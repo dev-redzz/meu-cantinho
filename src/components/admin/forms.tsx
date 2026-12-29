@@ -32,9 +32,10 @@ export function PlanButton({ plan }: { plan?: Plan }) {
             <legend className="px-1 text-sm font-medium">Recursos incluídos</legend>
             <Checkbox name="reports" label="Relatórios financeiros" defaultChecked={f?.reports} />
             <Checkbox name="contracts" label="Contratos em PDF" defaultChecked={f?.contracts} />
-            <Checkbox name="publicPage" label="Página pública" defaultChecked={f?.publicPage} />
+            <Checkbox name="publicPage" label="Página do anfitrião" defaultChecked={f?.publicPage} />
             <Checkbox name="staff" label="Equipe e permissões" defaultChecked={f?.staff} />
-            <Checkbox name="advancedReports" label="Relatórios avançados" defaultChecked={f?.advancedReports} />
+            <Checkbox name="advancedReports" label="Exportar planilhas" defaultChecked={f?.advancedReports} />
+            <Checkbox name="featured" label="Destaque no catálogo" defaultChecked={f?.featured} />
           </fieldset>
           <Checkbox name="active" label="Disponível para novos cadastros" defaultChecked={plan?.active ?? true} />
           <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button><SubmitButton>Salvar plano</SubmitButton></div>

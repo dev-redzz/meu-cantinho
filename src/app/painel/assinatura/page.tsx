@@ -1,24 +1,23 @@
 import { redirect } from "next/navigation";
 import { asc, desc, eq } from "drizzle-orm";
-import { Check } from "lucide-react";
 import { db } from "@/db";
 import { plans, subscriptionPayments } from "@/db/schema";
 import { requireTenant } from "@/lib/auth";
 import { PageHeader } from "@/components/ui/page-header";
+import { PlanCard } from "@/components/plans/plan-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { changePlanAction } from "./actions";
-import { planFeatureList } from "@/lib/plans";
 import { PayButtons } from "@/components/payments/pay-buttons";
 import { syncRecentPending } from "@/lib/charges";
 import { platformMpToken } from "@/lib/mercadopago";
-import { brl, cn, fmtDate } from "@/lib/utils";
+import { brl, fmtDate } from "@/lib/utils";
 
 export const metadata = { title: "Assinatura" };
 
 const SUB_LABEL = { trial: "Período de teste", active: "Ativa", past_due: "Pagamento em atraso", canceled: "Cancelada" } as const;
-const FEATURE_NAME: Record<string, string> = { reports: "Relatórios financeiros", contracts: "Contratos em PDF", publicPage: "Página pública personalizada", staff: "Equipe e permissões", advancedReports: "Relatórios avançados", whatsapp: "WhatsApp automático" };
+const FEATURE_NAME: Record<string, string> = { reports: "Financeiro com gráficos e relatório em PDF", contracts: "Contratos em PDF", publicPage: "Página do anfitrião", staff: "Equipe e permissões", advancedReports: "Exportar planilhas", featured: "Selo Destaque no catálogo" };
 
 export default async function SubscriptionPage({ searchParams }: { searchParams: Promise<{ recurso?: string; pagamento?: string }> }) {
   const ctx = await requireTenant();
@@ -64,37 +63,28 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           </p>
         </div>
       </Card>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-3">
         {list.map((p) => {
           const current = p.id === ctx.plan?.id;
-          const highlight = recurso ? Boolean(p.features[recurso as keyof typeof p.features]) && !current : p.slug === "profissional";
+          const highlight = recurso ? Boolean(p.features[recurso as keyof typeof p.features]) && !current : p.slug === "profissional" && !current;
           return (
-            <Card key={p.id} className={cn("relative flex flex-col p-6", highlight && "border-brand-500 bg-brand-50/40 ring-1 ring-brand-500")}>
-              {current && <Badge tone="navy" className="absolute -top-2.5 left-6">Seu plano</Badge>}
-              <h3 className="text-lg font-semibold text-navy-900">Plano {p.name}</h3>
-              <p className="mt-1 text-sm text-muted">{p.description}</p>
-              <p className="mt-4 text-3xl font-semibold tracking-tight">{brl(p.priceCents)} <span className="text-base font-normal text-muted">/ mês</span></p>
-              <ul className="mt-5 flex-1 space-y-2 text-sm">
-                {planFeatureList(p).map((f) => <li key={f} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" />{f}</li>)}
-              </ul>
-              <div className="mt-6">
-                {current ? (
-                  <p className="text-center text-sm text-muted">Plano em uso</p>
-                ) : (
-                  <ConfirmAction
-                    action={changePlanAction.bind(null, p.id)}
-                    size="lg"
-                    variant={highlight ? "primary" : "secondary"}
-                    className="w-full"
-                    label={`Mudar para ${p.name}`}
-                    title={`Mudar para o plano ${p.name}?`}
-                    description={<>A mudança vale imediatamente. A nova mensalidade de <b>{brl(p.priceCents)}</b> vale a partir da próxima cobrança.</>}
-                    confirmLabel="Confirmar mudança"
-                    confirmVariant="primary"
-                  />
-                )}
-              </div>
-            </Card>
+            <PlanCard key={p.id} plan={p} popular={highlight} current={current}>
+              {current ? (
+                <p className="rounded-xl bg-canvas py-3 text-center text-sm font-medium text-muted">Plano em uso</p>
+              ) : (
+                <ConfirmAction
+                  action={changePlanAction.bind(null, p.id)}
+                  size="lg"
+                  variant={highlight ? "primary" : "secondary"}
+                  className="w-full"
+                  label={`Mudar para ${p.name}`}
+                  title={`Mudar para o plano ${p.name}?`}
+                  description={<>A mudança vale imediatamente. A nova mensalidade de <b>{brl(p.priceCents)}</b> vale a partir da próxima cobrança.</>}
+                  confirmLabel="Confirmar mudança"
+                  confirmVariant="primary"
+                />
+              )}
+            </PlanCard>
           );
         })}
       </div>

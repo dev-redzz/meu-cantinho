@@ -56,6 +56,7 @@ const planSchema = z.object({
   publicPage: checkbox,
   staff: checkbox,
   advancedReports: checkbox,
+  featured: checkbox,
 });
 
 export async function savePlanAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -73,7 +74,7 @@ export async function savePlanAction(_: ActionState, fd: FormData): Promise<Acti
     maxStaff: d.maxStaff,
     sortOrder: d.sortOrder,
     active: d.active,
-    features: { reports: d.reports, contracts: d.contracts, publicPage: d.publicPage, staff: d.staff, advancedReports: d.advancedReports, whatsapp: false },
+    features: { reports: d.reports, contracts: d.contracts, publicPage: d.publicPage, staff: d.staff, advancedReports: d.advancedReports, whatsapp: false, featured: d.featured },
   };
   try {
     if (d.id) await db.update(plans).set(values).where(eq(plans.id, d.id));

@@ -58,7 +58,8 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
             <div>
               <label htmlFor="ordem" className="label">Ordenar por</label>
               <select id="ordem" name="ordem" defaultValue={f.ordem ?? ""} className="input">
-                <option value="">Mais recentes</option>
+                <option value="">Relevância</option>
+                <option value="recentes">Mais recentes</option>
                 <option value="menor">Menor preço</option>
                 <option value="maior">Maior preço</option>
               </select>

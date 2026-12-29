@@ -10,7 +10,7 @@ import { spaces, tenants } from "@/db/schema";
 import { SearchBar } from "@/components/public/search-bar";
 import { SpaceCard } from "@/components/public/space-card";
 import { buttonClass } from "@/components/ui/button";
-import { publicSpaceFields, visibleSpaceConds, publicCities } from "@/lib/public-queries";
+import { featuredSql, publicSpaceFields, visibleSpaceConds, publicCities } from "@/lib/public-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ const CATS = [
 
 export default async function HomePage() {
   const [latest, cities] = await Promise.all([
-    db.select(publicSpaceFields).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(and(...visibleSpaceConds())).orderBy(desc(spaces.createdAt)).limit(8),
+    db.select(publicSpaceFields).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(and(...visibleSpaceConds())).orderBy(desc(featuredSql), desc(spaces.createdAt)).limit(8),
     publicCities(),
   ]);
 

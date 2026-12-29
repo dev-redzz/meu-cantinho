@@ -9,17 +9,17 @@ const plans = [
   {
     slug: "inicial", name: "Inicial", price: 4990, maxSpaces: 2, maxStaff: 0, sort: 1,
     description: "Para quem está começando com um ou dois espaços.",
-    features: { reports: false, contracts: false, publicPage: false, staff: false, advancedReports: false, whatsapp: false },
+    features: { reports: false, contracts: false, publicPage: false, staff: false, advancedReports: false, whatsapp: false, featured: false },
   },
   {
     slug: "profissional", name: "Profissional", price: 9990, maxSpaces: 10, maxStaff: 0, sort: 2,
-    description: "Relatórios financeiros, contratos em PDF e página pública própria.",
-    features: { reports: true, contracts: true, publicPage: true, staff: false, advancedReports: false, whatsapp: true },
+    description: "Para quem aluga com frequência: financeiro completo, contratos e página própria.",
+    features: { reports: true, contracts: true, publicPage: true, staff: false, advancedReports: false, whatsapp: true, featured: false },
   },
   {
     slug: "empresarial", name: "Empresarial", price: 19990, maxSpaces: null, maxStaff: 10, sort: 3,
-    description: "Espaços ilimitados, equipe com permissões e relatórios avançados.",
-    features: { reports: true, contracts: true, publicPage: true, staff: true, advancedReports: true, whatsapp: true },
+    description: "Para quem tem vários espaços: equipe, destaque no catálogo e planilhas.",
+    features: { reports: true, contracts: true, publicPage: true, staff: true, advancedReports: true, whatsapp: true, featured: true },
   },
 ];
 

@@ -108,6 +108,7 @@ export const FULL_FEATURES: PlanFeatures = {
   staff: true,
   advancedReports: true,
   whatsapp: true,
+  featured: true,
 };
 
 export const getTenantContext = cache(async () => {

@@ -6,9 +6,11 @@ import { spacesBusyOnDaySql } from "./availability";
 
 export const coverSql = sql<string | null>`(SELECT id FROM space_images WHERE space_id = "spaces"."id" ORDER BY position LIMIT 1)`;
 
+export const featuredSql = sql<boolean>`COALESCE((SELECT (p.features->>'featured')::boolean FROM plans p JOIN tenants t2 ON t2.plan_id = p.id WHERE t2.id = "spaces"."tenant_id"), false)`;
+
 export const publicSpaceFields = {
   slug: spaces.slug, name: spaces.name, category: spaces.category, city: spaces.city, state: spaces.state,
-  capacity: spaces.capacity, basePriceCents: spaces.basePriceCents, priceKind: spaces.priceKind, cover: coverSql,
+  capacity: spaces.capacity, basePriceCents: spaces.basePriceCents, priceKind: spaces.priceKind, cover: coverSql, featured: featuredSql,
 };
 
 export function visibleSpaceConds(): SQL[] {
@@ -27,10 +29,10 @@ export async function searchSpaces(f: CatalogFilters, pageSize = 24) {
   if (ppl > 0) conds.push(gte(spaces.capacity, Math.floor(ppl)));
   if (f.data && /^\d{4}-\d{2}-\d{2}$/.test(f.data)) conds.push(sql`NOT ${spacesBusyOnDaySql(f.data)}`);
   const page = Math.max(1, Number(f.pagina) || 1);
-  const order = f.ordem === "menor" ? asc(spaces.basePriceCents) : f.ordem === "maior" ? desc(spaces.basePriceCents) : desc(spaces.createdAt);
+  const order = f.ordem === "menor" ? [asc(spaces.basePriceCents)] : f.ordem === "maior" ? [desc(spaces.basePriceCents)] : f.ordem === "recentes" ? [desc(spaces.createdAt)] : [desc(featuredSql), desc(spaces.createdAt)];
   const where = and(...conds);
   const [rows, [{ total }]] = await Promise.all([
-    db.select(publicSpaceFields).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(where).orderBy(order).limit(pageSize).offset((page - 1) * pageSize),
+    db.select(publicSpaceFields).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(where).orderBy(...order).limit(pageSize).offset((page - 1) * pageSize),
     db.select({ total: sql<number>`count(*)::int` }).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(where),
   ]);
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / pageSize)) };

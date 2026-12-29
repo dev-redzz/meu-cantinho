@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ImageIcon, MapPin, Users } from "lucide-react";
+import { ImageIcon, MapPin, Star, Users } from "lucide-react";
 import { brl, PRICE_KIND_LABEL } from "@/lib/utils";
 
-export type PublicSpace = { slug: string; name: string; category: string; city: string; state: string; capacity: number; basePriceCents: number; priceKind: string; cover: string | null };
+export type PublicSpace = { slug: string; name: string; category: string; city: string; state: string; capacity: number; basePriceCents: number; priceKind: string; cover: string | null; featured?: boolean };
 
 export function SpaceCard({ s }: { s: PublicSpace }) {
   return (
@@ -15,6 +15,11 @@ export function SpaceCard({ s }: { s: PublicSpace }) {
           <div className="grid h-full place-items-center text-muted"><ImageIcon className="size-8" /></div>
         )}
         <span className="absolute top-3 left-3 rounded-full bg-navy-900/90 px-3 py-1 text-xs font-medium text-white">{s.category}</span>
+        {s.featured && (
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#ffb020] px-2.5 py-1 text-xs font-semibold text-[#4a2a00] shadow-sm">
+            <Star className="size-3 fill-current" /> Destaque
+          </span>
+        )}
       </div>
       <div className="p-4">
         <h3 className="truncate text-[17px] font-semibold text-ink">{s.name}</h3>

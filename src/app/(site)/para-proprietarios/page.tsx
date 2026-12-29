@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { Check, CalendarRange, Wallet, FileText, QrCode, Globe, Users } from "lucide-react";
+import { CalendarRange, Wallet, FileText, QrCode, Globe, Users } from "lucide-react";
 import { db } from "@/db";
 import { plans } from "@/db/schema";
-import { planFeatureList } from "@/lib/plans";
+import { PlanCard } from "@/components/plans/plan-card";
 import { buttonClass } from "@/components/ui/button";
-import { brl, cn } from "@/lib/utils";
+
 
 export const metadata = { title: "Para proprietários" };
 export const dynamic = "force-dynamic";
@@ -37,18 +37,18 @@ export default async function OwnersPage() {
           </div>
         ))}
       </div>
-      <h2 className="mt-20 font-display text-3xl font-semibold text-navy-900">Planos</h2>
-      <div className="mt-6 grid gap-5 lg:grid-cols-3">
+      <div id="planos" className="mt-24 scroll-mt-24 text-center">
+        <h2 className="font-display text-3xl font-semibold text-navy-900 sm:text-4xl">Planos para cada tamanho</h2>
+        <p className="mx-auto mt-3 max-w-xl text-muted">Comece com 14 dias grátis, sem cartão. Troque de plano quando quiser, direto no painel.</p>
+      </div>
+      <div className="mt-12 grid items-start gap-6 lg:grid-cols-3">
         {list.map((p) => (
-          <div key={p.id} className={cn("flex flex-col rounded-2xl border p-6", p.slug === "profissional" ? "border-2 border-brand-500 bg-brand-50/40" : "border-line")}>
-            <h3 className="text-lg font-semibold text-navy-900">Plano {p.name}</h3>
-            <p className="mt-1 text-sm text-muted">{p.description}</p>
-            <p className="mt-4 text-3xl font-semibold">{brl(p.priceCents)}<span className="text-base font-normal text-muted"> / mês</span></p>
-            <ul className="mt-5 flex-1 space-y-2 text-sm">{planFeatureList(p).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" />{f}</li>)}</ul>
-            <Link href={`/cadastro?plano=${p.slug}`} className={buttonClass({ variant: p.slug === "profissional" ? "primary" : "secondary", className: "mt-6" })}>Escolher {p.name}</Link>
-          </div>
+          <PlanCard key={p.id} plan={p} popular={p.slug === "profissional"}>
+            <Link href={`/cadastro?plano=${p.slug}`} className={buttonClass({ variant: p.slug === "profissional" ? "primary" : "secondary", size: "lg", className: "w-full" })}>Começar grátis no {p.name}</Link>
+          </PlanCard>
         ))}
       </div>
+      <p className="mt-6 text-center text-sm text-muted">Sem fidelidade. A mensalidade é paga por Pix, cartão ou boleto.</p>
     </div>
   );
 }

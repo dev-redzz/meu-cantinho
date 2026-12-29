@@ -29,6 +29,13 @@
       "when": 1798547208697,
       "tag": "0003_mercado_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798590000000,
+      "tag": "0004_plan_featured",
+      "breakpoints": true
     }
   ]
 }

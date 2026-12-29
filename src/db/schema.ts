@@ -44,6 +44,7 @@ export type PlanFeatures = {
   staff: boolean;
   advancedReports: boolean;
   whatsapp: boolean;
+  featured?: boolean;
 };
 
 export const plans = pgTable("plans", {

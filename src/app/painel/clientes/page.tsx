@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { customers } from "@/db/schema";
 import { requireTenant } from "@/lib/auth";
 import { PageHeader } from "@/components/ui/page-header";
+import { ExportButton } from "@/components/panel/export-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +33,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     .limit(300);
   return (
     <>
-      <PageHeader title="Clientes" description="Quem já reservou ou foi cadastrado por você" crumbs={[{ label: "Início", href: "/painel" }, { label: "Clientes" }]} actions={<CustomerButton />} />
+      <PageHeader title="Clientes" description="Quem já reservou ou foi cadastrado por você" crumbs={[{ label: "Início", href: "/painel" }, { label: "Clientes" }]} actions={<><ExportButton tipo="clientes" enabled={ctx.features.advancedReports} /><CustomerButton /></>} />
       <form className="mb-4" role="search"><input name="q" defaultValue={q} placeholder="Buscar por nome, e-mail ou telefone..." className="input max-w-md" /></form>
       <div className="card overflow-x-auto p-2">
         {rows.length === 0 ? (

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { reservations, spaces, customers, blockedDates } from "@/db/schema";
 import { requireTenant } from "@/lib/auth";
 import { PageHeader } from "@/components/ui/page-header";
+import { ExportButton } from "@/components/panel/export-button";
 import { StatusBadge, Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
@@ -52,6 +53,7 @@ export default async function ReservationsPage({ searchParams }: { searchParams:
       crumbs={[{ label: "Início", href: "/painel" }, { label: "Calendário e reservas" }]}
       actions={
         <>
+          <ExportButton tipo="reservas" enabled={ctx.features.advancedReports} />
           <BlockDatesButton spaces={tenantSpaces} defaultSpace={spaceFilter} />
           <ButtonLink href={`/painel/reservas/nova${spaceFilter ? `?espaco=${spaceFilter}` : ""}`}><Plus className="size-4" /> Nova reserva</ButtonLink>
         </>
