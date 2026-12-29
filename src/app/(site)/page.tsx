@@ -147,7 +147,7 @@ export default async function HomePage() {
             <ul className="grid gap-3 sm:grid-cols-2">
               {[
                 [CalendarRange, "Calendário sem conflitos", "Reservas e bloqueios num só lugar"],
-                [Wallet, "Pix e cartão", "Sinal confirmado automaticamente"],
+                [Wallet, "Pix com QR Code", "Comprovante e confirmação no painel"],
                 [FileSignature, "Contratos prontos", "PDF com seus dados e regras"],
                 [BarChart3, "Financeiro claro", "Previsto, recebido e pendente"],
               ].map(([Icon, title, text]) => {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { Check, CalendarRange, Wallet, FileText, BellRing, Globe, Users } from "lucide-react";
+import { Check, CalendarRange, Wallet, FileText, QrCode, Globe, Users } from "lucide-react";
 import { db } from "@/db";
 import { plans } from "@/db/schema";
 import { planFeatureList } from "@/lib/plans";
@@ -14,7 +14,7 @@ const FEATURES = [
   [CalendarRange, "Calendário sem conflitos", "Reservas e bloqueios num só calendário. O sistema não deixa duas reservas no mesmo período."],
   [Wallet, "Financeiro organizado", "Sinais, saldos, despesas e o que está previsto, recebido e pendente em cada mês."],
   [FileText, "Contratos em PDF", "Contrato de locação gerado com seus dados, os do cliente e as regras do espaço."],
-  [BellRing, "Pix com QR Code", "O cliente paga pela sua chave Pix e envia o comprovante. Você confere e confirma com um clique."],
+  [QrCode, "Pix com QR Code", "O cliente paga pela sua chave Pix e envia o comprovante. Você confere e confirma com um clique."],
   [Globe, "Vitrine pública", "Seus espaços no catálogo do Meu Cantinho, com página própria para divulgar."],
   [Users, "Equipe com permissões", "Funcionários acessam só o que você liberar."],
 ] as const;
