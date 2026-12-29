@@ -10,6 +10,7 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ReceiptButton } from "@/components/customer/receipt-form";
 import { PixCopy } from "@/components/customer/pix-card";
+import { PayButtons } from "@/components/payments/pay-buttons";
 import { brl, fmtDate, fmtTime, whatsappHref } from "@/lib/utils";
 import { unitWord } from "@/lib/pricing";
 
@@ -22,7 +23,7 @@ export default async function CustomerHome() {
   const upcoming = list.filter((r) => ["requested", "awaiting_payment", "confirmed"].includes(r.status) && r.endAt.getTime() > now).sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
   const next = upcoming[0];
   const due = next ? (next.paid < next.deposit ? next.deposit - next.paid : next.total - next.paid) : 0;
-  const pix = next && next.pixKey && due > 0 && next.status !== "requested" ? pixPayload({ key: next.pixKey, name: next.tenantName, city: next.tenantCity ?? next.city, amountCents: due, txid: next.code }) : null;
+  const pix = next && !next.mpEnabled && next.pixKey && due > 0 && next.status !== "requested" ? pixPayload({ key: next.pixKey, name: next.tenantName, city: next.tenantCity ?? next.city, amountCents: due, txid: next.code }) : null;
   const qr = pix ? await pixQrDataUrl(pix) : null;
   const wa = next ? whatsappHref(next.tenantWhatsapp, `Olá! Sou ${user.name}, da reserva ${next.code}.`) : null;
 
@@ -69,7 +70,7 @@ export default async function CustomerHome() {
                   ) : (
                     <a href={`/api/pdf/comprovante/${next.id}`} target="_blank" className={buttonClass({ variant: "outline" })}><FileText className="size-4" /> Comprovante</a>
                   )}
-                  {next.status !== "requested" && due > 0 ? <ReceiptButton reservationId={next.id} suggestedCents={due} label="Enviar comprovante" /> : <span />}
+                  {next.status !== "requested" && due > 0 ? (next.mpEnabled ? <PayButtons card={false} target={{ kind: "reservation", reservationId: next.id, which: next.paid < next.deposit ? "sinal" : "restante" }} amountCents={due} title={`Reserva ${next.code}`} /> : <ReceiptButton reservationId={next.id} suggestedCents={due} label="Enviar comprovante" />) : <span />}
                   <Link href={`/minha-conta/reservas/${next.id}`} className={buttonClass({ variant: "secondary" })}>Ver detalhes</Link>
                 </div>
                 {next.status === "requested" && <p className="mt-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-navy-800">Seu pedido foi enviado. O proprietário vai confirmar a disponibilidade e informar como pagar o sinal.</p>}

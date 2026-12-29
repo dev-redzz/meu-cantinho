@@ -85,6 +85,8 @@ export const tenants = pgTable(
     whatsappEnabled: boolean("whatsapp_enabled").notNull().default(false),
     whatsappToken: text("whatsapp_token"),
     whatsappPhoneId: text("whatsapp_phone_id"),
+    mpAccessToken: text("mp_access_token"),
+    mpAccountLabel: text("mp_account_label"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("tenants_plan_idx").on(t.planId)],
@@ -452,4 +454,35 @@ export const passwordResets = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("password_resets_user_idx").on(t.userId)],
+);
+
+export const mpCharges = pgTable(
+  "mp_charges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"reservation" | "subscription">().notNull(),
+    method: text("method").$type<"pix" | "checkout">().notNull().default("pix"),
+    reservationId: uuid("reservation_id").references(() => reservations.id, { onDelete: "cascade" }),
+    subscriptionPaymentId: uuid("subscription_payment_id").references(() => subscriptionPayments.id, { onDelete: "cascade" }),
+    paymentKind: text("payment_kind"),
+    mpPaymentId: text("mp_payment_id"),
+    mpPreferenceId: text("mp_preference_id"),
+    amountCents: integer("amount_cents").notNull(),
+    status: text("status").notNull().default("pending"),
+    qrCode: text("qr_code"),
+    qrBase64: text("qr_base64"),
+    checkoutUrl: text("checkout_url"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("mp_charges_tenant_idx").on(t.tenantId),
+    index("mp_charges_res_idx").on(t.reservationId),
+    index("mp_charges_sub_idx").on(t.subscriptionPaymentId),
+    uniqueIndex("mp_charges_payment_uq").on(t.mpPaymentId),
+  ],
 );

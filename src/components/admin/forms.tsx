@@ -33,7 +33,6 @@ export function PlanButton({ plan }: { plan?: Plan }) {
             <Checkbox name="reports" label="Relatórios financeiros" defaultChecked={f?.reports} />
             <Checkbox name="contracts" label="Contratos em PDF" defaultChecked={f?.contracts} />
             <Checkbox name="publicPage" label="Página pública" defaultChecked={f?.publicPage} />
-            <Checkbox name="whatsapp" label="WhatsApp automático" defaultChecked={f?.whatsapp} />
             <Checkbox name="staff" label="Equipe e permissões" defaultChecked={f?.staff} />
             <Checkbox name="advancedReports" label="Relatórios avançados" defaultChecked={f?.advancedReports} />
           </fieldset>

@@ -10,6 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { changePlanAction } from "./actions";
 import { planFeatureList } from "@/lib/plans";
+import { PayButtons } from "@/components/payments/pay-buttons";
+import { syncRecentPending } from "@/lib/charges";
+import { platformMpToken } from "@/lib/mercadopago";
 import { brl, cn, fmtDate } from "@/lib/utils";
 
 export const metadata = { title: "Assinatura" };
@@ -17,10 +20,12 @@ export const metadata = { title: "Assinatura" };
 const SUB_LABEL = { trial: "Período de teste", active: "Ativa", past_due: "Pagamento em atraso", canceled: "Cancelada" } as const;
 const FEATURE_NAME: Record<string, string> = { reports: "Relatórios financeiros", contracts: "Contratos em PDF", publicPage: "Página pública personalizada", staff: "Equipe e permissões", advancedReports: "Relatórios avançados", whatsapp: "WhatsApp automático" };
 
-export default async function SubscriptionPage({ searchParams }: { searchParams: Promise<{ recurso?: string }> }) {
+export default async function SubscriptionPage({ searchParams }: { searchParams: Promise<{ recurso?: string; pagamento?: string }> }) {
   const ctx = await requireTenant();
   if (ctx.user.role !== "owner") redirect("/painel");
-  const { recurso } = await searchParams;
+  const { recurso, pagamento } = await searchParams;
+  if (pagamento) await syncRecentPending({ tenantId: ctx.tenant.id, kind: "subscription" });
+  const onlinePay = Boolean(platformMpToken());
   const [list, history] = await Promise.all([
     db.select().from(plans).where(eq(plans.active, true)).orderBy(asc(plans.sortOrder)),
     db.select().from(subscriptionPayments).where(eq(subscriptionPayments.tenantId, ctx.tenant.id)).orderBy(desc(subscriptionPayments.dueDate)).limit(24),
@@ -32,6 +37,21 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
       {recurso && FEATURE_NAME[recurso] && (
         <p className="mb-6 rounded-xl bg-brand-50 px-4 py-3 text-sm text-navy-800"><b>{FEATURE_NAME[recurso]}</b> não está incluído no seu plano atual. Veja abaixo os planos que oferecem esse recurso.</p>
       )}
+      {(() => {
+        const pendingCharge = history.find((h) => h.status === "pending");
+        const needsPay = pendingCharge || t.subscriptionStatus !== "active" || (t.currentPeriodEnd && t.currentPeriodEnd.getTime() - Date.now() < 7 * 86400_000);
+        if (!onlinePay || !ctx.plan || !needsPay) return null;
+        const amount = pendingCharge?.amountCents ?? ctx.plan.priceCents;
+        return (
+          <Card className="mb-6 flex flex-col gap-4 border-brand-200 bg-brand-50/50 p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="font-semibold">{pendingCharge ? `Mensalidade em aberto${pendingCharge.dueDate ? ` · vence em ${fmtDate(pendingCharge.dueDate)}` : ""}` : t.subscriptionStatus === "trial" ? "Ative sua assinatura" : "Renove sua assinatura"}</p>
+              <p className="text-sm text-muted">Pague {brl(amount)} por Pix ou cartão. A liberação é automática.</p>
+            </div>
+            <PayButtons className="lg:w-[460px]" target={{ kind: "subscription" }} amountCents={amount} title={`Plano ${ctx.plan.name}`} />
+          </Card>
+        );
+      })()}
       <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
           <p className="text-sm text-muted">Plano atual</p>
@@ -68,7 +88,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
                     className="w-full"
                     label={`Mudar para ${p.name}`}
                     title={`Mudar para o plano ${p.name}?`}
-                    description={<>A mudança vale imediatamente. A nova mensalidade de <b>{brl(p.priceCents)}</b> será considerada na próxima cobrança, feita pela equipe do Meu Cantinho.</>}
+                    description={<>A mudança vale imediatamente. A nova mensalidade de <b>{brl(p.priceCents)}</b> vale a partir da próxima cobrança.</>}
                     confirmLabel="Confirmar mudança"
                     confirmVariant="primary"
                   />

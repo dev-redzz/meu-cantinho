@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, Minus, Plus, ShieldCheck, UserRound } from "lucide-react";
 import { ActionForm, Field, Input, Select, Textarea, Checkbox, SubmitButton } from "@/components/ui/form";
 import { openPicker } from "./date-field";
 import { requestReservationAction } from "@/app/(site)/espacos/[slug]/actions";
@@ -18,6 +18,35 @@ function qty(kind: string, s: Date, e: Date) {
   return 1;
 }
 const word: Record<string, [string, string]> = { diaria: ["diária", "diárias"], hora: ["hora", "horas"], periodo: ["período", "períodos"], evento: ["evento", "eventos"] };
+const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+function fmtDay(v: string) {
+  if (!v) return "";
+  const d = new Date(`${v}T12:00:00Z`);
+  return `${WEEK[d.getUTCDay()]}, ${v.slice(8, 10)}/${v.slice(5, 7)}`;
+}
+
+function PickerCell({ label, value, display, placeholder, icon: Icon, type, name, min, onChange, className }: {
+  label: string; value: string; display: string; placeholder: string; icon: typeof Clock; type: "date" | "time"; name: string; min?: string; onChange: (v: string) => void; className?: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => openPicker(ref.current)}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openPicker(ref.current))}
+      className={cn("relative flex cursor-pointer items-center justify-between gap-2 px-4 py-3 transition hover:bg-canvas focus-visible:bg-brand-50", className)}
+    >
+      <span className="min-w-0">
+        <span className="block text-xs font-semibold text-muted">{label}</span>
+        <span className={cn("mt-0.5 block truncate text-[15px]", value ? "font-medium text-ink" : "text-muted/70")}>{value ? display : placeholder}</span>
+      </span>
+      <Icon className="size-4 shrink-0 text-brand-600" />
+      <input ref={ref} type={type} name={name} min={min} value={value} onChange={(e) => onChange(e.target.value)} required={type === "date"} tabIndex={-1} aria-label={label} className="pointer-events-none absolute bottom-0 left-4 h-0 w-0 opacity-0" />
+    </div>
+  );
+}
 
 export function BookingWidget({
   space, options, busy, today, viewer, loginHref,
@@ -35,6 +64,8 @@ export function BookingWidget({
   const [ed, setEd] = useState("");
   const [st, setSt] = useState(space.checkInTime);
   const [et, setEt] = useState(space.checkOutTime);
+  const [guests, setGuests] = useState(Math.min(10, space.capacity));
+  const [details, setDetails] = useState(false);
   const o = all.find((x) => x.id === opt)!;
   const busySet = useMemo(() => new Set(busy), [busy]);
 
@@ -55,74 +86,93 @@ export function BookingWidget({
   }, [sd, ed, busySet]);
 
   return (
-    <div className="card p-5 shadow-lift">
-      <p className="text-2xl font-semibold">{brl(o.priceCents)} <span className="text-base font-normal text-muted">/ {PRICE_KIND_LABEL[o.kind]}</span></p>
-      <ActionForm action={requestReservationAction} className="mt-4 space-y-3">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
+      <div className="flex items-end justify-between gap-3 border-b border-line px-5 py-4">
+        <p className="text-2xl font-semibold tracking-tight">{brl(o.priceCents)} <span className="text-base font-normal text-muted">/ {PRICE_KIND_LABEL[o.kind]}</span></p>
+        {space.depositPercent > 0 && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">Sinal de {space.depositPercent}%</span>}
+      </div>
+      <ActionForm action={requestReservationAction} className="space-y-4 p-5">
         <input type="hidden" name="spaceId" value={space.id} />
-        {all.length > 1 && (
+        <input type="hidden" name="guests" value={guests} />
+        {all.length > 1 ? (
           <Field label="Opção de preço" name="priceOption">
             <Select name="priceOption" value={opt} onChange={(e) => setOpt(e.target.value)}>
               {all.map((x) => <option key={x.id} value={x.id}>{x.label} — {brl(x.priceCents)} / {PRICE_KIND_LABEL[x.kind]}</option>)}
             </Select>
           </Field>
+        ) : (
+          <input type="hidden" name="priceOption" value="base" />
         )}
-        {all.length === 1 && <input type="hidden" name="priceOption" value="base" />}
-        <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-line">
-          <label className="cursor-pointer border-r border-b border-line px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
-            <span className="block text-[11px] font-semibold text-muted">ENTRADA</span>
-            <input type="date" name="startDate" min={today} value={sd} onChange={(e) => { setSd(e.target.value); if (!ed || ed < e.target.value) setEd(e.target.value); }} className="w-full bg-transparent text-sm outline-none" required />
-          </label>
-          <label className="cursor-pointer border-b border-line px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
-            <span className="block text-[11px] font-semibold text-muted">SAÍDA</span>
-            <input type="date" name="endDate" min={sd || today} value={ed} onChange={(e) => setEd(e.target.value)} className="w-full bg-transparent text-sm outline-none" required />
-          </label>
-          <label className="cursor-pointer border-r border-line px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
-            <span className="block text-[11px] font-semibold text-muted">HORÁRIO</span>
-            <input type="time" name="startTime" value={st} onChange={(e) => setSt(e.target.value)} className="w-full bg-transparent text-sm outline-none" />
-          </label>
-          <label className="cursor-pointer px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
-            <span className="block text-[11px] font-semibold text-muted">HORÁRIO</span>
-            <input type="time" name="endTime" value={et} onChange={(e) => setEt(e.target.value)} className="w-full bg-transparent text-sm outline-none" />
-          </label>
+
+        <div className="overflow-hidden rounded-xl border border-line">
+          <div className="grid grid-cols-2">
+            <PickerCell className="border-r border-b border-line" label="Entrada" type="date" name="startDate" min={today} value={sd} display={fmtDay(sd)} placeholder="Selecionar" icon={CalendarDays} onChange={(v) => { setSd(v); if (!ed || ed < v) setEd(v); }} />
+            <PickerCell className="border-b border-line" label="Saída" type="date" name="endDate" min={sd || today} value={ed} display={fmtDay(ed)} placeholder="Selecionar" icon={CalendarDays} onChange={setEd} />
+            <PickerCell className="border-r border-line" label="Chegada" type="time" name="startTime" value={st} display={st} placeholder="--:--" icon={Clock} onChange={setSt} />
+            <PickerCell label="Saída às" type="time" name="endTime" value={et} display={et} placeholder="--:--" icon={Clock} onChange={setEt} />
+          </div>
         </div>
         <Field name="startDate">{null}</Field>
         <Field name="endDate">{null}</Field>
-        <Field label="Pessoas" name="guests" hint={`Máximo de ${space.capacity}`}>
-          <Input name="guests" type="number" min={1} max={space.capacity} defaultValue={Math.min(10, space.capacity)} required />
-        </Field>
-        <Field label="Tipo de evento (opcional)" name="eventType"><Input name="eventType" placeholder="Aniversário, confraternização..." /></Field>
-        <Field label="Mensagem ao proprietário (opcional)" name="notes"><Textarea name="notes" rows={2} /></Field>
+        {rangeBusy && <p className="-mt-2 rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">Parte desse período já está ocupada. Escolha outras datas.</p>}
 
-        {rangeBusy && <p className="rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">Parte desse período já está ocupada. Escolha outras datas.</p>}
+        <div className="flex items-center justify-between rounded-xl border border-line px-4 py-3">
+          <span>
+            <span className="block text-xs font-semibold text-muted">Pessoas</span>
+            <span className="text-[15px] font-medium">{guests} {guests === 1 ? "pessoa" : "pessoas"} <span className="text-sm font-normal text-muted">· máx. {space.capacity}</span></span>
+          </span>
+          <span className="flex items-center gap-2">
+            <button type="button" onClick={() => setGuests((g) => Math.max(1, g - 1))} disabled={guests <= 1} className="grid size-9 place-items-center rounded-full border border-line text-ink transition hover:border-brand-500 disabled:opacity-40" aria-label="Menos pessoas"><Minus className="size-4" /></button>
+            <button type="button" onClick={() => setGuests((g) => Math.min(space.capacity, g + 1))} disabled={guests >= space.capacity} className="grid size-9 place-items-center rounded-full border border-line text-ink transition hover:border-brand-500 disabled:opacity-40" aria-label="Mais pessoas"><Plus className="size-4" /></button>
+          </span>
+        </div>
+        <Field name="guests">{null}</Field>
+
+        <div>
+          <button type="button" onClick={() => setDetails((v) => !v)} className="flex w-full items-center justify-between text-sm font-medium text-ink" aria-expanded={details}>
+            Tipo de evento e mensagem <span className="flex items-center gap-1 text-muted">opcional <ChevronDown className={cn("size-4 transition", details && "rotate-180")} /></span>
+          </button>
+          <div className={cn("space-y-3 pt-3", !details && "hidden")}>
+            <Input name="eventType" placeholder="Ex.: aniversário, confraternização" aria-label="Tipo de evento" />
+            <Textarea name="notes" rows={3} placeholder="Escreva uma mensagem para o proprietário" aria-label="Mensagem ao proprietário" />
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-canvas px-4 py-3 text-sm">
+          {calc ? (
+            <dl className="space-y-1.5">
+              <div className="flex justify-between text-muted"><dt>{brl(o.priceCents)} × {calc.q} {word[o.kind]![calc.q === 1 ? 0 : 1]}</dt><dd>{brl(calc.total)}</dd></div>
+              <div className="flex justify-between text-base font-semibold text-ink"><dt>Total</dt><dd>{brl(calc.total)}</dd></div>
+              {space.depositPercent > 0 && <div className="flex justify-between border-t border-line pt-1.5 text-muted"><dt>Sinal para reservar</dt><dd className="font-semibold text-brand-700">{brl(calc.dep)}</dd></div>}
+            </dl>
+          ) : (
+            <p className="text-center text-muted">Escolha as datas para ver o valor total</p>
+          )}
+        </div>
 
         {viewer === "guest" && (
-          <div className="space-y-3 rounded-xl bg-canvas p-4">
+          <div className="space-y-3 border-t border-line pt-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold">Seus dados</p>
-              <Link href={loginHref} className="text-sm font-medium text-brand-600">Já tenho conta</Link>
+              <p className="flex items-center gap-2 text-sm font-semibold"><UserRound className="size-4 text-brand-600" /> Seus dados</p>
+              <Link href={loginHref} className="text-sm font-medium text-brand-600 hover:text-brand-700">Já tenho conta</Link>
             </div>
-            <Field label="Nome completo" name="name"><Input name="name" autoComplete="name" /></Field>
-            <Field label="E-mail" name="email"><Input name="email" type="email" autoComplete="email" /></Field>
-            <Field label="WhatsApp" name="phone"><Input name="phone" inputMode="tel" autoComplete="tel" /></Field>
-            <Field label="Crie uma senha" name="password" hint="Para acompanhar a reserva na sua área do cliente."><Input name="password" type="password" autoComplete="new-password" /></Field>
-            <Field name="terms"><Checkbox name="terms" label={<span>Aceito os <Link href="/termos" target="_blank" className="text-brand-600 underline">termos</Link> e a <Link href="/privacidade" target="_blank" className="text-brand-600 underline">privacidade</Link>.</span>} /></Field>
+            <Field name="name"><Input name="name" autoComplete="name" placeholder="Nome completo" aria-label="Nome completo" /></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field name="email"><Input name="email" type="email" autoComplete="email" placeholder="E-mail" aria-label="E-mail" /></Field>
+              <Field name="phone"><Input name="phone" inputMode="tel" autoComplete="tel" placeholder="WhatsApp" aria-label="WhatsApp" /></Field>
+            </div>
+            <Field name="password" hint="Para acompanhar a reserva na sua área do cliente."><Input name="password" type="password" autoComplete="new-password" placeholder="Crie uma senha" aria-label="Crie uma senha" /></Field>
+            <Field name="terms"><Checkbox name="terms" label={<span className="text-[13px] text-muted">Aceito os <Link href="/termos" target="_blank" className="text-ink underline">termos</Link> e a <Link href="/privacidade" target="_blank" className="text-ink underline">privacidade</Link></span>} /></Field>
           </div>
         )}
+
         {viewer === "staff" ? (
           <p className="rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">Você está conectado como proprietário. Para reservar, saia e use uma conta de cliente.</p>
         ) : (
           <SubmitButton size="lg" className="w-full" pendingText="Enviando...">Solicitar reserva</SubmitButton>
         )}
-        <p className="text-center text-xs text-muted">Você não paga nada agora. O proprietário confirma a disponibilidade.</p>
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted"><ShieldCheck className="size-3.5" /> Você não paga nada agora. O proprietário confirma a data.</p>
       </ActionForm>
-      {calc && (
-        <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-          <div className="flex justify-between"><dt>{brl(o.priceCents)} × {calc.q} {word[o.kind]![calc.q === 1 ? 0 : 1]}</dt><dd>{brl(calc.total)}</dd></div>
-          <div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><dt>Total</dt><dd>{brl(calc.total)}</dd></div>
-          <div className="flex justify-between text-muted"><dt>Sinal para reservar ({space.depositPercent}%)</dt><dd className="font-medium text-ink">{brl(calc.dep)}</dd></div>
-        </dl>
-      )}
-      <p className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-canvas px-3 py-2 text-xs text-muted"><ShieldCheck className="size-4" /> Contrato e comprovantes ficam na sua área do cliente</p>
     </div>
   );
 }
@@ -131,35 +181,40 @@ export function AvailabilityCalendar({ busy, today }: { busy: string[]; today: s
   const set = useMemo(() => new Set(busy), [busy]);
   const [offset, setOffset] = useState(0);
   const base = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
-  const months = [0, 1].map((i) => {
-    const d = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + offset + i, 1, 12));
-    return d;
-  });
+  const months = [0, 1].map((i) => new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + offset + i, 1, 12)));
   const names = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-end gap-1">
-        <button type="button" disabled={offset === 0} onClick={() => setOffset((o) => o - 1)} className="rounded-lg border border-line p-1.5 disabled:opacity-40" aria-label="Meses anteriores"><ChevronLeft className="size-4" /></button>
-        <button type="button" disabled={offset >= 10} onClick={() => setOffset((o) => o + 1)} className="rounded-lg border border-line p-1.5 disabled:opacity-40" aria-label="Próximos meses"><ChevronRight className="size-4" /></button>
-      </div>
-      <div className="grid gap-6 sm:grid-cols-2">
+    <div className="rounded-2xl border border-line p-5">
+      <div className="relative grid gap-8 sm:grid-cols-2">
+        <button type="button" disabled={offset === 0} onClick={() => setOffset((o) => o - 1)} className="absolute top-0 left-0 grid size-8 place-items-center rounded-full border border-line hover:bg-canvas disabled:opacity-30" aria-label="Meses anteriores"><ChevronLeft className="size-4" /></button>
+        <button type="button" disabled={offset >= 10} onClick={() => setOffset((o) => o + 1)} className="absolute top-0 right-0 grid size-8 place-items-center rounded-full border border-line hover:bg-canvas disabled:opacity-30" aria-label="Próximos meses"><ChevronRight className="size-4" /></button>
         {months.map((m) => {
           const y = m.getUTCFullYear(), mo = m.getUTCMonth();
           const first = new Date(Date.UTC(y, mo, 1, 12)).getUTCDay();
           const days = new Date(Date.UTC(y, mo + 1, 0, 12)).getUTCDate();
           return (
             <div key={`${y}-${mo}`}>
-              <p className="mb-2 text-center text-sm font-semibold">{names[mo]} {y}</p>
-              <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <span key={i} className="py-1 text-muted">{d}</span>)}
+              <p className="mb-4 text-center text-[15px] font-semibold leading-8">{names[mo]} {y}</p>
+              <div className="grid grid-cols-7 gap-y-1 text-center">
+                {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <span key={i} className="pb-2 text-xs font-medium text-muted">{d}</span>)}
                 {Array.from({ length: first }, (_, i) => <span key={`e${i}`} />)}
                 {Array.from({ length: days }, (_, i) => {
                   const iso = `${y}-${String(mo + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
                   const past = iso < today;
                   const isBusy = set.has(iso);
+                  const isToday = iso === today;
                   return (
-                    <span key={iso} className={cn("grid aspect-square place-items-center rounded-lg text-[13px]", past ? "text-muted/40" : isBusy ? "bg-[#eceff4] text-muted line-through" : "bg-brand-50 font-medium text-navy-800")} title={isBusy ? "Indisponível" : past ? undefined : "Disponível"}>
-                      {i + 1}
+                    <span key={iso} className="flex justify-center">
+                      <span
+                        className={cn(
+                          "grid size-9 place-items-center rounded-full text-sm",
+                          past ? "text-muted/35" : isBusy ? "text-muted/50 line-through decoration-muted/50" : "font-medium text-ink",
+                          isToday && "ring-1 ring-navy-900",
+                        )}
+                        title={isBusy ? "Indisponível" : past ? undefined : "Disponível"}
+                      >
+                        {i + 1}
+                      </span>
                     </span>
                   );
                 })}
@@ -168,9 +223,10 @@ export function AvailabilityCalendar({ busy, today }: { busy: string[]; today: s
           );
         })}
       </div>
-      <div className="mt-3 flex gap-4 text-xs text-muted">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-brand-50 ring-1 ring-brand-200" /> Disponível</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-[#eceff4]" /> Indisponível</span>
+      <div className="mt-4 flex gap-5 border-t border-line pt-3 text-xs text-muted">
+        <span className="flex items-center gap-1.5"><span className="font-medium text-ink">12</span> Disponível</span>
+        <span className="flex items-center gap-1.5"><span className="line-through">12</span> Ocupado</span>
+        <span className="flex items-center gap-1.5"><span className="grid size-5 place-items-center rounded-full ring-1 ring-navy-900 text-[10px] text-ink">h</span> Hoje</span>
       </div>
     </div>
   );

@@ -29,7 +29,7 @@ export async function runReminders(tenantId?: string) {
     if (r.status === "awaiting_payment") {
       await notifyTenant(r.tenantId, { type: "payment_pending", title: "Pagamento pendente", body: `A reserva ${r.code} começa em breve e o sinal ainda não foi pago.`, link: `/painel/reservas/${r.id}` });
     }
-    await notifyCustomer(r.id, "upcoming", "Sua reserva está chegando", `${r.space} · entrada em ${fmtDateTime(r.startAt)}`, `Meu Cantinho: lembrete da sua reserva ${r.code} em ${r.space}, entrada em ${fmtDateTime(r.startAt)}.`);
+    await notifyCustomer(r.id, "upcoming", "Sua reserva está chegando", `${r.space} · entrada em ${fmtDateTime(r.startAt)}`);
   }
   return due.length;
 }

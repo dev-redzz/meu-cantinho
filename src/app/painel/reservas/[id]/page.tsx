@@ -11,8 +11,10 @@ import { StatusBadge, Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { AddPaymentButton, EditReservationButton } from "@/components/reservations/detail-client";
+import { WhatsappMenu } from "@/components/ui/whatsapp-menu";
+import { ownerToCustomer } from "@/lib/wa-messages";
 import { changeStatusAction, reviewPaymentAction, deletePaymentAction, dismissCancelRequestAction } from "../actions";
-import { brl, fmtDate, fmtDateTime, localDateISO, METHOD_LABEL, KIND_LABEL, PRICE_KIND_LABEL, whatsappHref, fmtTime } from "@/lib/utils";
+import { brl, fmtDate, fmtDateTime, localDateISO, METHOD_LABEL, KIND_LABEL, PRICE_KIND_LABEL, fmtTime } from "@/lib/utils";
 import { unitWord } from "@/lib/pricing";
 
 export const metadata = { title: "Reserva" };
@@ -39,7 +41,11 @@ export default async function ReservationDetail({ params, searchParams }: { para
   const remaining = Math.max(0, r.totalCents - paid);
   const finance = can(ctx, "financeiro");
   const open = r.status !== "canceled" && r.status !== "completed";
-  const wa = whatsappHref(customer.phone, `Olá, ${customer.name.split(" ")[0]}! Sobre a reserva ${r.code} em ${space.name}:`);
+  const waOptions = ownerToCustomer({
+    code: r.code, status: r.status, startAt: r.startAt, endAt: r.endAt, totalCents: r.totalCents, depositCents: r.depositCents, paidCents: paid,
+    spaceName: space.name, address: space.address, city: `${space.city}-${space.state}`, customerName: customer.name, customerPhone: customer.phone,
+    pixKey: ctx.tenant.pixKey, businessName: ctx.tenant.name, appUrl: process.env.APP_URL ?? "", reservationId: r.id,
+  });
 
   const statusBtn = (next: Parameters<typeof changeStatusAction>[1], label: string, icon: React.ReactNode, title: string, description: string, variant: "primary" | "secondary" | "danger" = "secondary", withReason = false) => (
     <ConfirmAction
@@ -171,7 +177,7 @@ export default async function ReservationDetail({ params, searchParams }: { para
               {customer.email && <div className="flex justify-between gap-3"><dt className="text-muted">E-mail</dt><dd className="truncate">{customer.email}</dd></div>}
               {customer.document && <div className="flex justify-between"><dt className="text-muted">CPF</dt><dd>{customer.document}</dd></div>}
             </dl>
-            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", className: "mt-4 w-full" })}><MessageCircle className="size-4" /> Conversar no WhatsApp</a>}
+            {waOptions.length > 0 ? <WhatsappMenu options={waOptions} className="mt-4" /> : <p className="mt-4 text-sm text-muted">Cadastre o telefone do cliente para enviar mensagens pelo WhatsApp.</p>}
           </Card>
           <Card className="scroll-mt-24 p-5" id="documentos">
             <h2 className="text-[17px] font-semibold">Documentos</h2>

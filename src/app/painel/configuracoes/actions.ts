@@ -42,19 +42,6 @@ export async function savePoliciesAction(_: ActionState, fd: FormData): Promise<
   return { ok: true, message: "Políticas salvas." };
 }
 
-const waSchema = z.object({ whatsappEnabled: checkbox, whatsappPhoneId: optionalText(60), whatsappToken: z.string().trim().max(600).optional() });
-
-export async function saveWhatsappAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const ctx = await requireTenant("configuracoes");
-  if (!ctx.features.whatsapp) return { ok: false, error: "Mensagens automáticas por WhatsApp não fazem parte do seu plano." };
-  const parsed = waSchema.safeParse(formObject(fd));
-  if (!parsed.success) return zodErrors(parsed.error);
-  const patch: Partial<typeof tenants.$inferInsert> = { whatsappEnabled: parsed.data.whatsappEnabled, whatsappPhoneId: parsed.data.whatsappPhoneId };
-  if (parsed.data.whatsappToken) patch.whatsappToken = parsed.data.whatsappToken;
-  await db.update(tenants).set(patch).where(eq(tenants.id, ctx.tenant.id));
-  return { ok: true, message: "Configuração do WhatsApp salva." };
-}
-
 const profileSchema = z.object({ name: nameSchema, phone: optionalPhone });
 
 export async function saveProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {

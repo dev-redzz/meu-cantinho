@@ -14,7 +14,7 @@ const FEATURES = [
   [CalendarRange, "Calendário sem conflitos", "Reservas e bloqueios num só calendário. O sistema não deixa duas reservas no mesmo período."],
   [Wallet, "Financeiro organizado", "Sinais, saldos, despesas e o que está previsto, recebido e pendente em cada mês."],
   [FileText, "Contratos em PDF", "Contrato de locação gerado com seus dados, os do cliente e as regras do espaço."],
-  [BellRing, "Avisos na hora", "Notificações no painel e no WhatsApp para novos pedidos, pagamentos e reservas próximas."],
+  [BellRing, "Pix e cartão com confirmação automática", "Conecte seu Mercado Pago: o cliente paga pelo QR Code e a reserva se confirma sozinha."],
   [Globe, "Vitrine pública", "Seus espaços no catálogo do Meu Cantinho, com página própria para divulgar."],
   [Users, "Equipe com permissões", "Funcionários acessam só o que você liberar."],
 ] as const;

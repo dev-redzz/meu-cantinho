@@ -128,21 +128,39 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Para proprietários (compacto) */}
+      {/* Para proprietários */}
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
-        <div className="flex flex-col gap-6 rounded-[28px] border border-line bg-white p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-navy-900">Tem um espaço para alugar?</h2>
-            <p className="mt-2 text-muted">Anuncie no Meu Cantinho e organize reservas, pagamentos e contratos em um painel só. Teste grátis por 14 dias.</p>
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink">
-              <span className="flex items-center gap-1.5"><CalendarRange className="size-4 text-brand-600" /> Calendário sem conflitos</span>
-              <span className="flex items-center gap-1.5"><Wallet className="size-4 text-brand-600" /> Controle de sinais e pagamentos</span>
-              <span className="flex items-center gap-1.5"><BarChart3 className="size-4 text-brand-600" /> Relatórios financeiros</span>
+        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-600 to-navy-900 px-6 py-10 text-white sm:px-12 sm:py-12">
+          <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -top-24 -right-24 size-[420px] text-white/[0.07]" fill="none">
+            <path d="M40 210 L200 80 L360 210" stroke="currentColor" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M90 200 V340 M310 200 V340" stroke="currentColor" strokeWidth="34" strokeLinecap="round" />
+          </svg>
+          <div className="relative grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+            <div>
+              <h2 className="font-display text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Tem um espaço para alugar?</h2>
+              <p className="mt-3 max-w-lg text-white/80">Anuncie no Meu Cantinho e cuide das reservas, dos pagamentos e dos contratos em um painel só. Teste grátis por 14 dias, sem cartão.</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="/cadastro" className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-[15px] font-semibold text-navy-900 transition hover:bg-brand-50">Cadastrar meu espaço <ArrowRight className="size-4" /></Link>
+                <Link href="/para-proprietarios" className="inline-flex h-12 items-center rounded-xl border border-white/30 px-6 text-[15px] font-medium text-white transition hover:bg-white/10">Ver planos</Link>
+              </div>
             </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/para-proprietarios" className={buttonClass({ variant: "secondary", size: "lg" })}>Ver planos</Link>
-            <Link href="/cadastro" className={buttonClass({ size: "lg" })}>Cadastrar meu espaço</Link>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {[
+                [CalendarRange, "Calendário sem conflitos", "Reservas e bloqueios num só lugar"],
+                [Wallet, "Pix e cartão", "Sinal confirmado automaticamente"],
+                [FileSignature, "Contratos prontos", "PDF com seus dados e regras"],
+                [BarChart3, "Financeiro claro", "Previsto, recebido e pendente"],
+              ].map(([Icon, title, text]) => {
+                const I = Icon as typeof Wallet;
+                return (
+                  <li key={title as string} className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
+                    <I className="size-5 text-white" />
+                    <p className="mt-3 font-semibold">{title as string}</p>
+                    <p className="mt-0.5 text-sm text-white/70">{text as string}</p>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
       </section>

@@ -15,25 +15,34 @@ import { buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { ReceiptButton } from "@/components/customer/receipt-form";
 import { PixCopy } from "@/components/customer/pix-card";
+import { PayButtons } from "@/components/payments/pay-buttons";
+import { syncRecentPending } from "@/lib/charges";
 import { requestCancelAction } from "../../actions";
-import { brl, fmtDate, fmtDateTime, KIND_LABEL, METHOD_LABEL, whatsappHref } from "@/lib/utils";
+import { brl, fmtDate, fmtDateTime, KIND_LABEL, METHOD_LABEL } from "@/lib/utils";
+import { customerToOwner } from "@/lib/wa-messages";
+import { WhatsappIcon } from "@/components/ui/whatsapp-menu";
 import { unitWord } from "@/lib/pricing";
 
 export const metadata = { title: "Reserva" };
 
-export default async function MyReservation({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string }> }) {
+export default async function MyReservation({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nova?: string; pagamento?: string }> }) {
   const user = await requireCustomer();
   const { id } = await params;
-  const { nova } = await searchParams;
-  const r = (await myReservations(user.id)).find((x) => x.id === id);
+  const { nova, pagamento } = await searchParams;
+  let r = (await myReservations(user.id)).find((x) => x.id === id);
   if (!r) notFound();
+  if (pagamento) {
+    await syncRecentPending({ reservationId: r.id });
+    r = (await myReservations(user.id)).find((x) => x.id === id)!;
+  }
   const pays = await db.select().from(payments).where(eq(payments.reservationId, r.id)).orderBy(desc(payments.paidAt));
   const remaining = Math.max(0, r.total - r.paid);
   const due = r.paid < r.deposit ? r.deposit - r.paid : remaining;
   const open = ["requested", "awaiting_payment", "confirmed"].includes(r.status);
-  const pix = open && r.status !== "requested" && r.pixKey && due > 0 ? pixPayload({ key: r.pixKey, name: r.tenantName, city: r.tenantCity ?? r.city, amountCents: due, txid: r.code }) : null;
+  const canPay = open && r.status !== "requested" && due > 0;
+  const pix = canPay && !r.mpEnabled && r.pixKey ? pixPayload({ key: r.pixKey, name: r.tenantName, city: r.tenantCity ?? r.city, amountCents: due, txid: r.code }) : null;
   const qr = pix ? await pixQrDataUrl(pix) : null;
-  const wa = whatsappHref(r.tenantWhatsapp, `Olá! Sou ${user.name}, da reserva ${r.code}.`);
+  const wa = customerToOwner({ ownerPhone: r.tenantWhatsapp, customerName: user.name, code: r.code, spaceName: r.spaceName, startAt: r.startAt, endAt: r.endAt, kind: nova ? "pedido" : "duvida" });
   const showAddress = r.status === "confirmed" || r.status === "completed";
 
   return (
@@ -58,7 +67,12 @@ export default async function MyReservation({ params, searchParams }: { params: 
           )
         }
       />
-      {nova && <p className="mb-6 rounded-xl bg-ok-bg px-4 py-3 text-sm text-ok">Solicitação enviada! O proprietário foi avisado e vai responder em breve. Você recebe a resposta aqui e nas notificações.</p>}
+      {nova && (
+        <div className="mb-6 flex flex-col gap-3 rounded-xl bg-ok-bg px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ok">Solicitação enviada! O proprietário já vê o pedido no painel. Para agilizar, avise pelo WhatsApp.</p>
+          {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass({ className: "shrink-0 bg-[#1fa855] hover:bg-[#178a45]" })}><WhatsappIcon className="size-4" /> Avisar no WhatsApp</a>}
+        </div>
+      )}
       {r.cancelRequested && open && <p className="mb-6 rounded-xl bg-warn-bg px-4 py-3 text-sm text-warn">Você pediu o cancelamento. Aguarde a resposta do proprietário.</p>}
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -85,7 +99,7 @@ export default async function MyReservation({ params, searchParams }: { params: 
           <Card className="p-2">
             <div className="flex items-center justify-between gap-3 px-3 pt-3 pb-2">
               <h2 className="text-lg font-semibold">Pagamentos</h2>
-              {open && r.status !== "requested" && due > 0 && <ReceiptButton reservationId={r.id} suggestedCents={due} label="Enviar comprovante" />}
+              {open && r.status !== "requested" && due > 0 && !r.mpEnabled && <ReceiptButton reservationId={r.id} suggestedCents={due} label="Enviar comprovante" />}
             </div>
             <div className="grid grid-cols-3 gap-3 px-3 pb-3">
               <div className="rounded-xl bg-canvas px-3 py-2"><p className="text-xs text-muted">Pago</p><p className="font-semibold text-ok">{brl(r.paid)}</p></div>
@@ -112,6 +126,20 @@ export default async function MyReservation({ params, searchParams }: { params: 
           </Card>
         </div>
         <div className="space-y-6">
+          {canPay && r.mpEnabled && (
+            <Card className="p-5">
+              <h2 className="text-lg font-semibold">Pagar agora</h2>
+              <p className="mt-1 text-sm text-muted">{r.paid < r.deposit ? "Pague o sinal para garantir a data." : "Quite o saldo restante da reserva."} A confirmação é automática.</p>
+              <PayButtons className="mt-4" stacked target={{ kind: "reservation", reservationId: r.id, which: r.paid < r.deposit ? "sinal" : "restante" }} amountCents={due} title={`Reserva ${r.code}`} />
+              {r.paid < r.deposit && remaining > due && (
+                <div className="mt-3 border-t border-line pt-3">
+                  <p className="mb-2 text-xs text-muted">Prefere pagar tudo de uma vez?</p>
+                  <PayButtons stacked card={false} target={{ kind: "reservation", reservationId: r.id, which: "restante" }} amountCents={remaining} title={`Reserva ${r.code} — valor total`} />
+                </div>
+              )}
+              <p className="mt-3 text-center text-xs text-muted">Pagamento processado pelo Mercado Pago.</p>
+            </Card>
+          )}
           {pix && qr && (
             <Card className="p-5">
               <h2 className="text-lg font-semibold">Pagar com Pix</h2>
@@ -136,7 +164,7 @@ export default async function MyReservation({ params, searchParams }: { params: 
           <Card className="p-5">
             <h2 className="text-lg font-semibold">Falar com o proprietário</h2>
             <p className="mt-1 text-sm text-muted">{r.tenantName}</p>
-            {wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", className: "mt-4 w-full" })}><MessageCircle className="size-4" /> WhatsApp</a> : <p className="mt-2 text-sm text-muted">Contato indisponível.</p>}
+            {wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass({ className: "mt-4 w-full bg-[#1fa855] hover:bg-[#178a45]" })}><WhatsappIcon className="size-4" /> Conversar no WhatsApp</a> : <p className="mt-2 text-sm text-muted">Contato indisponível.</p>}
           </Card>
         </div>
       </div>

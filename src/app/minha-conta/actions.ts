@@ -9,10 +9,9 @@ import { type ActionState, formObject, zodErrors } from "@/lib/actions";
 import { moneySchema, nameSchema, optionalPhone } from "@/lib/validators";
 import { processReceipt } from "@/lib/files";
 import { logEvent } from "@/lib/reservations";
-import { notifyTenant, sendWhatsApp } from "@/lib/notify";
+import { notifyTenant } from "@/lib/notify";
 import { rateLimit } from "@/lib/rate-limit";
 import { brl, onlyDigits, toCents } from "@/lib/utils";
-import { tenants } from "@/db/schema";
 
 async function myReservation(userId: string, id: string) {
   const [r] = await db
@@ -46,8 +45,6 @@ export async function uploadReceiptAction(reservationId: string, _: ActionState,
   await db.insert(payments).values({ tenantId: r.tenantId, reservationId: r.id, amountCents: amount, method: "pix", kind: r.depositCents > 0 ? "sinal" : "integral", status: "pending_review", receiptFileId: f!.id, notes: "Comprovante enviado pelo cliente" });
   await logEvent(r.id, r.tenantId, `Cliente enviou comprovante de ${brl(amount)}`, user.id);
   await notifyTenant(r.tenantId, { type: "payment_review", title: "Comprovante de pagamento recebido", body: `${user.name} · ${r.code} · ${brl(amount)}`, link: `/painel/reservas/${r.id}` });
-  const [t] = await db.select({ whatsapp: tenants.whatsapp }).from(tenants).where(eq(tenants.id, r.tenantId)).limit(1);
-  await sendWhatsApp(r.tenantId, t?.whatsapp, `Meu Cantinho: ${user.name} enviou comprovante de ${brl(amount)} da reserva ${r.code}. Confira no painel.`);
   return { ok: true, message: "Comprovante enviado. O proprietário vai conferir e confirmar." };
 }
 
@@ -67,8 +64,6 @@ export async function requestCancelAction(reservationId: string, fd: FormData): 
   await db.update(reservations).set({ cancelRequested: true, cancelReason: reason || null }).where(eq(reservations.id, r.id));
   await logEvent(r.id, r.tenantId, `Cliente pediu cancelamento${reason ? ` — ${reason}` : ""}`, user.id);
   await notifyTenant(r.tenantId, { type: "cancel_requested", title: "Cancelamento solicitado", body: `${user.name} · ${r.code}`, link: `/painel/reservas/${r.id}` });
-  const [t] = await db.select({ whatsapp: tenants.whatsapp }).from(tenants).where(eq(tenants.id, r.tenantId)).limit(1);
-  await sendWhatsApp(r.tenantId, t?.whatsapp, `Meu Cantinho: ${user.name} pediu o cancelamento da reserva ${r.code}. Responda pelo painel.`);
   return { ok: true, message: "Pedido de cancelamento enviado ao proprietário." };
 }
 

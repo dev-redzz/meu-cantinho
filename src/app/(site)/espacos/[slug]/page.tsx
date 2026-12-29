@@ -75,7 +75,7 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
             <Avatar name={t.name} className="size-12 text-sm" />
             <div>
               <h2 className="text-lg font-semibold">{s.category} em {s.city}, {s.state}</h2>
-              <p className="text-sm text-muted">Anunciado por {hostPage ? <Link href={`/anfitriao/${t.slug}`} className="font-medium text-brand-600">{t.name}</Link> : t.name} · Capacidade até {s.capacity} pessoas{s.bedrooms ? ` · ${s.bedrooms} quartos` : ""}{s.bathrooms ? ` · ${s.bathrooms} banheiros` : ""}</p>
+              <p className="text-sm text-muted">Anunciado por {t.name} · Capacidade até {s.capacity} pessoas{s.bedrooms ? ` · ${s.bedrooms} quartos` : ""}{s.bathrooms ? ` · ${s.bathrooms} banheiros` : ""}</p>
             </div>
           </div>
 
@@ -137,6 +137,7 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
               <Avatar name={t.name} className="size-14 text-base" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{t.name}</p>
+                {hostPage && <Link href={`/anfitriao/${t.slug}`} className="text-sm text-muted underline-offset-2 hover:text-ink hover:underline">Ver todos os espaços</Link>}
                 <p className="text-sm text-muted">{t.city ? `${t.city}-${t.state}` : `${s.city}-${s.state}`}</p>
                 {t.about && <p className="mt-2 max-w-2xl text-sm text-ink/85">{t.about}</p>}
               </div>

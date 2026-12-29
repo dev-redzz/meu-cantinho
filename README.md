@@ -39,6 +39,8 @@ git push -u origin main
    - `APP_URL` = a URL pública do app (ex.: `https://meu-cantinho.up.railway.app`)
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mín. 8 caracteres), `ADMIN_NAME`
    - `CRON_SECRET` = um texto aleatório com 16+ caracteres
+   - `APP_SECRET` = outro texto aleatório com 16+ caracteres
+   - `MP_ACCESS_TOKEN` = Access Token de produção do Mercado Pago da plataforma (para receber as mensalidades)
 4. **Settings → Networking → Generate Domain**.
 5. A cada deploy o container roda as migrações e o seed sozinho (`npm run start:prod`) e o Railway confere `/api/health`.
 
@@ -52,10 +54,21 @@ Sem isso, os lembretes de "reserva próxima" também são gerados quando o propr
 |---|---|
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Botão "Continuar com Google". URI de redirecionamento: `{APP_URL}/api/auth/google/callback` |
 | `BREVO_API_KEY` (ou `RESEND_API_KEY`), `MAIL_FROM` | Envio do e-mail de "Esqueci minha senha". Brevo tem prioridade se as duas existirem. `MAIL_FROM` precisa ser um remetente verificado no provedor |
-| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Número padrão da plataforma na WhatsApp Cloud API (Meta). Cada proprietário pode usar o próprio em Configurações |
+| `MP_ACCESS_TOKEN` | Access Token de produção do Mercado Pago **da plataforma**: recebe as mensalidades dos proprietários (Pix e cartão) |
+| `MP_WEBHOOK_SECRET` | Assinatura secreta dos webhooks do Mercado Pago (opcional, recomendado) |
+| `APP_SECRET` | Chave (16+ caracteres) que criptografa os tokens do Mercado Pago dos proprietários. Não troque depois de configurar |
 | `SUPPORT_EMAIL`, `SUPPORT_WHATSAPP` | Canais exibidos em /contato |
 
-> WhatsApp: a API oficial só entrega mensagens de texto livre dentro da janela de 24h de conversa. Para avisos fora dela, aprove modelos (templates) na Meta e adapte `src/lib/notify.ts`. Toda tentativa fica registrada na tabela `whatsapp_messages`.
+## Mercado Pago
+
+- **Mensalidades:** com `MP_ACCESS_TOKEN` configurado, o proprietário paga em **Assinatura** por Pix (QR Code) ou cartão/boleto. A rotina diária (`/api/cron/lembretes`) gera a cobrança do mês 5 dias antes do vencimento e marca em atraso quem não pagou.
+- **Reservas:** cada proprietário conecta a própria conta em **Configurações → Receber pelo Mercado Pago** (Access Token de produção, guardado criptografado). O cliente paga sinal ou saldo por Pix ou cartão e o dinheiro cai direto na conta do proprietário.
+- **Confirmação automática:** o webhook `{APP_URL}/api/webhooks/mercadopago` recebe os avisos; o sistema sempre consulta o pagamento na API do Mercado Pago antes de aplicar (aviso falso não confirma nada). Se o webhook atrasar, a tela do QR Code também consulta o status sozinha.
+- No painel de desenvolvedor do Mercado Pago da plataforma, cadastre o webhook acima com o evento **Pagamentos**.
+
+## WhatsApp
+
+As conversas são feitas pelo WhatsApp do próprio proprietário: no detalhe da reserva há um botão com mensagens prontas (confirmar pedido, pedir sinal, confirmação, lembrete, saldo, cancelamento) que abre o WhatsApp com o texto preenchido. Não depende de API paga.
 
 ## Perfis e áreas
 
@@ -78,7 +91,7 @@ Sem isso, os lembretes de "reserva próxima" também são gerados quando o propr
 
 ## Banco de dados (tabelas)
 
-`plans`, `tenants`, `users`, `sessions`, `rate_limits`, `password_resets`, `files`, `spaces`, `space_images`, `price_rules`, `blocked_dates`, `customers`, `reservations`, `reservation_events`, `payments`, `expenses`, `notifications`, `whatsapp_messages`, `subscription_payments`.
+`plans`, `tenants`, `users`, `sessions`, `rate_limits`, `password_resets`, `files`, `spaces`, `space_images`, `price_rules`, `blocked_dates`, `customers`, `reservations`, `reservation_events`, `payments`, `expenses`, `notifications`, `subscription_payments`, `mp_charges`.
 
 Migrações em `drizzle/`. Para alterar o schema: edite `src/db/schema.ts` → `npm run db:generate` → `npm run db:migrate`.
 
@@ -102,6 +115,5 @@ scripts/           migrate.mjs e seed.mjs (rodam no start de produção)
 
 ## Próximos passos sugeridos
 
-- Gateway de pagamento para mensalidades (a tabela `subscription_payments` já tem `gateway` e `gateway_ref`).
-- Modelos (templates) aprovados do WhatsApp para avisos fora da janela de 24h.
+- Assinatura recorrente no cartão (Mercado Pago Assinaturas/preapproval).
 - Avaliações de clientes após a reserva concluída.

@@ -11,6 +11,7 @@ import { dateSchema, intSchema, moneySchema, optionalText, timeSchema, nameSchem
 import { createReservation, logEvent, notifyCustomer, paidTotal } from "@/lib/reservations";
 import { findConflict } from "@/lib/availability";
 import { quote } from "@/lib/pricing";
+import { afterReservationPayment } from "@/lib/payments-apply";
 import { brl, fmtDate, fromLocal, STATUS_LABEL, toCents } from "@/lib/utils";
 
 const TRANSITIONS: Record<ReservationStatus, ReservationStatus[]> = {
@@ -116,11 +117,11 @@ export async function changeStatusAction(id: string, next: ReservationStatus, fd
 
   const when = fmtDate(r.startAt);
   if (next === "awaiting_payment") {
-    await notifyCustomer(id, "payment_pending", "Reserva aprovada — aguardando pagamento", `Pague o sinal de ${brl(r.depositCents)} para garantir a reserva ${r.code}.`, `Meu Cantinho: sua reserva ${r.code} (${when}) foi aprovada. Pague o sinal de ${brl(r.depositCents)} para garantir a data. Detalhes na sua área do cliente.`);
+    await notifyCustomer(id, "payment_pending", "Reserva aprovada — aguardando pagamento", `Pague o sinal de ${brl(r.depositCents)} para garantir a reserva ${r.code}.`);
   } else if (next === "confirmed") {
-    await notifyCustomer(id, "confirmed", "Reserva confirmada", `Sua reserva ${r.code} para ${when} está confirmada.`, `Meu Cantinho: sua reserva ${r.code} para ${when} está confirmada!`);
+    await notifyCustomer(id, "confirmed", "Reserva confirmada", `Sua reserva ${r.code} para ${when} está confirmada.`);
   } else if (next === "canceled") {
-    await notifyCustomer(id, "canceled", "Reserva cancelada", `A reserva ${r.code} foi cancelada.${reason ? ` Motivo: ${reason}` : ""}`, `Meu Cantinho: a reserva ${r.code} (${when}) foi cancelada.`);
+    await notifyCustomer(id, "canceled", "Reserva cancelada", `A reserva ${r.code} foi cancelada.${reason ? ` Motivo: ${reason}` : ""}`);
   } else if (next === "completed") {
     await notifyCustomer(id, "completed", "Reserva concluída", `Obrigado por escolher o espaço! Reserva ${r.code} concluída.`);
   }
@@ -186,23 +187,8 @@ export async function addPaymentAction(reservationId: string, _: ActionState, fd
     status: "confirmed",
   });
   await logEvent(reservationId, ctx.tenant.id, `Pagamento registrado: ${brl(amount)}`, ctx.user.id);
-  await afterPaymentConfirmed(ctx.tenant.id, reservationId, amount, ctx.user.id);
+  await afterReservationPayment(ctx.tenant.id, reservationId, amount, ctx.user.id);
   return { ok: true, message: "Pagamento registrado." };
-}
-
-async function afterPaymentConfirmed(tenantId: string, reservationId: string, amount: number, userId: string) {
-  const [r] = await db.select().from(reservations).where(eq(reservations.id, reservationId)).limit(1);
-  if (!r) return;
-  const paid = await paidTotal(reservationId);
-  await notifyCustomer(reservationId, "payment_received", "Pagamento recebido", `Recebemos ${brl(amount)} da reserva ${r.code}. Total pago: ${brl(paid)} de ${brl(r.totalCents)}.`, `Meu Cantinho: recebemos ${brl(amount)} referente à reserva ${r.code}. Obrigado!`);
-  if ((r.status === "requested" || r.status === "awaiting_payment") && paid >= r.depositCents) {
-    const conflict = await findConflict(r.spaceId, r.startAt, r.endAt, r.id);
-    if (!conflict) {
-      await db.update(reservations).set({ status: "confirmed", confirmedAt: new Date() }).where(eq(reservations.id, reservationId));
-      await logEvent(reservationId, tenantId, "Reserva confirmada automaticamente após pagamento do sinal", userId);
-      await notifyCustomer(reservationId, "confirmed", "Reserva confirmada", `Sua reserva ${r.code} está confirmada.`);
-    }
-  }
 }
 
 export async function reviewPaymentAction(paymentId: string, approve: boolean): Promise<ActionState> {
@@ -212,7 +198,7 @@ export async function reviewPaymentAction(paymentId: string, approve: boolean): 
   if (p.status !== "pending_review") return { ok: false, error: "Este comprovante já foi analisado." };
   await db.update(payments).set({ status: approve ? "confirmed" : "rejected" }).where(eq(payments.id, paymentId));
   await logEvent(p.reservationId, ctx.tenant.id, approve ? `Comprovante aprovado: ${brl(p.amountCents)}` : `Comprovante recusado: ${brl(p.amountCents)}`, ctx.user.id);
-  if (approve) await afterPaymentConfirmed(ctx.tenant.id, p.reservationId, p.amountCents, ctx.user.id);
+  if (approve) await afterReservationPayment(ctx.tenant.id, p.reservationId, p.amountCents, ctx.user.id);
   else await notifyCustomer(p.reservationId, "payment_rejected", "Comprovante não aprovado", `O comprovante de ${brl(p.amountCents)} não foi aprovado. Fale com o proprietário ou envie outro.`);
   return { ok: true, message: approve ? "Pagamento aprovado." : "Comprovante recusado." };
 }

@@ -11,6 +11,7 @@ export async function myReservations(userId: string) {
       cancelRequested: reservations.cancelRequested,
       spaceName: spaces.name, spaceSlug: spaces.slug, city: spaces.city, state: spaces.state, address: spaces.address, checkIn: spaces.checkInTime, checkOut: spaces.checkOutTime,
       tenantName: tenants.name, tenantWhatsapp: tenants.whatsapp, pixKey: tenants.pixKey, tenantCity: tenants.city,
+      mpEnabled: sql<boolean>`(${tenants.mpAccessToken} IS NOT NULL)`,
       contracts: sql<boolean>`COALESCE((${plans.features}->>'contracts')::boolean, true)`,
       cover: sql<string | null>`(SELECT id FROM space_images WHERE space_id = "spaces"."id" ORDER BY position LIMIT 1)`,
       paid: sql<number>`COALESCE((SELECT sum(amount_cents)::int FROM payments WHERE reservation_id = "reservations"."id" AND status = 'confirmed'), 0)`,

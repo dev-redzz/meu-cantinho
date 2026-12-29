@@ -8,6 +8,7 @@ import { requireSuperadmin, destroyUserSessions } from "@/lib/auth";
 import { type ActionState, formObject, isUniqueViolation, zodErrors } from "@/lib/actions";
 import { checkbox, dateSchema, intSchema, moneySchema, passwordSchema } from "@/lib/validators";
 import { hashPassword } from "@/lib/password";
+import { markSubscriptionPaid } from "@/lib/payments-apply";
 import { notifyTenant } from "@/lib/notify";
 import { brl, fmtDate, fromLocal, slugify, toCents } from "@/lib/utils";
 
@@ -55,7 +56,6 @@ const planSchema = z.object({
   publicPage: checkbox,
   staff: checkbox,
   advancedReports: checkbox,
-  whatsapp: checkbox,
 });
 
 export async function savePlanAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -73,7 +73,7 @@ export async function savePlanAction(_: ActionState, fd: FormData): Promise<Acti
     maxStaff: d.maxStaff,
     sortOrder: d.sortOrder,
     active: d.active,
-    features: { reports: d.reports, contracts: d.contracts, publicPage: d.publicPage, staff: d.staff, advancedReports: d.advancedReports, whatsapp: d.whatsapp },
+    features: { reports: d.reports, contracts: d.contracts, publicPage: d.publicPage, staff: d.staff, advancedReports: d.advancedReports, whatsapp: false },
   };
   try {
     if (d.id) await db.update(plans).set(values).where(eq(plans.id, d.id));
@@ -102,16 +102,8 @@ export async function createChargeAction(_: ActionState, fd: FormData): Promise<
 export async function markChargePaidAction(id: string, fd?: FormData): Promise<ActionState> {
   await requireSuperadmin();
   const method = fd instanceof FormData ? String(fd.get("reason") ?? "").trim().slice(0, 40) : "";
-  const [p] = await db.select().from(subscriptionPayments).where(eq(subscriptionPayments.id, id)).limit(1);
-  if (!p) return { ok: false, error: "Cobrança não encontrada." };
-  if (p.status === "paid") return { ok: false, error: "Esta cobrança já está paga." };
-  await db.update(subscriptionPayments).set({ status: "paid", paidAt: new Date(), method: method || "manual" }).where(eq(subscriptionPayments.id, id));
-  const [t] = await db.select({ end: tenants.currentPeriodEnd }).from(tenants).where(eq(tenants.id, p.tenantId)).limit(1);
-  const base = t?.end && t.end > new Date() ? t.end : new Date();
-  const next = new Date(base);
-  next.setMonth(next.getMonth() + 1);
-  await db.update(tenants).set({ subscriptionStatus: "active", currentPeriodEnd: next }).where(eq(tenants.id, p.tenantId));
-  await notifyTenant(p.tenantId, { type: "subscription", title: "Mensalidade confirmada", body: `Pagamento de ${brl(p.amountCents)} recebido. Assinatura válida até ${fmtDate(next)}.`, link: "/painel/assinatura" });
+  const ok = await markSubscriptionPaid(id, method || "manual");
+  if (!ok) return { ok: false, error: "Cobrança não encontrada ou já paga." };
   return { ok: true, message: "Pagamento confirmado e assinatura renovada." };
 }
 

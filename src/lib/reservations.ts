@@ -7,7 +7,7 @@ import { quote, unitWord } from "./pricing";
 import { reservationCode } from "./codes";
 import { isOverlapViolation, isUniqueViolation } from "./actions";
 import { brl, fmtDateTime, fromLocal, STATUS_LABEL } from "./utils";
-import { notifyTenant, notifyUser, sendWhatsApp } from "./notify";
+import { notifyTenant, notifyUser } from "./notify";
 
 export type NewReservationInput = {
   tenantId: string;
@@ -107,12 +107,6 @@ export async function createReservation(input: NewReservationInput): Promise<Cre
           body: `${c?.name ?? "Cliente"} · ${space.name} · ${fmtDateTime(start)}`,
           link: `/painel/reservas/${row!.id}`,
         });
-        const [t] = await db.select({ whatsapp: tenants.whatsapp }).from(tenants).where(eq(tenants.id, input.tenantId)).limit(1);
-        await sendWhatsApp(
-          input.tenantId,
-          t?.whatsapp,
-          `Meu Cantinho: nova solicitação ${row!.code} para ${space.name} em ${fmtDateTime(start)} (${q.quantity} ${unitWord(price.kind, q.quantity)}, ${brl(q.totalCents)}). Acesse o painel para responder.`,
-        );
       }
       return { ok: true, id: row!.id, code: row!.code };
     } catch (e) {
@@ -148,11 +142,10 @@ export async function reservationCustomerContact(reservationId: string) {
   return r;
 }
 
-export async function notifyCustomer(reservationId: string, type: string, title: string, body: string, whatsapp?: string) {
+export async function notifyCustomer(reservationId: string, type: string, title: string, body: string) {
   const c = await reservationCustomerContact(reservationId);
   if (!c) return;
   await notifyUser(c.userId, { type, title, body, link: `/minha-conta/reservas/${reservationId}` });
-  if (whatsapp) await sendWhatsApp(c.tenantId, c.phone, whatsapp);
 }
 
 export async function findOrCreateCustomer(tenantId: string, user: { id: string; name: string; email: string; phone: string | null; document: string | null }) {
