@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ImageIcon, MapPin, Star, Users } from "lucide-react";
 import { brl, PRICE_KIND_LABEL } from "@/lib/utils";
 
-export type PublicSpace = { slug: string; name: string; category: string; city: string; state: string; capacity: number; basePriceCents: number; priceKind: string; cover: string | null; featured?: boolean };
+export type PublicSpace = { slug: string; name: string; category: string; city: string; state: string; capacity: number; basePriceCents: number; priceKind: string; cover: string | null; featured?: boolean; fromPrice?: boolean };
 
 export function SpaceCard({ s }: { s: PublicSpace }) {
   return (
@@ -27,7 +27,7 @@ export function SpaceCard({ s }: { s: PublicSpace }) {
           <span className="flex items-center gap-1"><MapPin className="size-3.5" /> {s.city}-{s.state}</span>
           <span className="flex items-center gap-1"><Users className="size-3.5" /> até {s.capacity}</span>
         </div>
-        <p className="mt-2 text-lg font-semibold text-brand-600">{brl(s.basePriceCents)} <span className="text-sm font-normal text-muted">/ {PRICE_KIND_LABEL[s.priceKind]}</span></p>
+        <p className="mt-2 text-lg font-semibold text-brand-600">{s.fromPrice && <span className="mr-1 text-sm font-normal text-muted">a partir de</span>}{brl(s.basePriceCents)} {!(s.fromPrice && (s.priceKind === "periodo" || s.priceKind === "evento")) && <span className="text-sm font-normal text-muted">/ {PRICE_KIND_LABEL[s.priceKind]}</span>}</p>
       </div>
     </Link>
   );

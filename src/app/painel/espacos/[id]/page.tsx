@@ -28,7 +28,7 @@ export default async function EditSpace({ params, searchParams }: { params: Prom
   if (!space) notFound();
   const [photos, rules] = await Promise.all([
     db.select({ id: spaceImages.id }).from(spaceImages).where(eq(spaceImages.spaceId, id)).orderBy(asc(spaceImages.position)),
-    db.select().from(priceRules).where(eq(priceRules.spaceId, id)).orderBy(asc(priceRules.createdAt)),
+    db.select().from(priceRules).where(eq(priceRules.spaceId, id)).orderBy(asc(priceRules.sortOrder), asc(priceRules.createdAt)),
   ]);
   const shareUrl = `${appUrl()}/espacos/${space.slug}`;
   const qr = await QRCode.toDataURL(shareUrl, { width: 1024, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b1f4d", light: "#ffffff" } });
@@ -85,7 +85,7 @@ export default async function EditSpace({ params, searchParams }: { params: Prom
           </Card>
           <Card className="scroll-mt-24 pb-5" id="precos">
             <CardHeader title="Preços" description="Crie valores diferentes por período, horário ou tipo de evento." />
-            <div className="px-5 pt-5"><PriceRules spaceId={id} base={{ priceCents: space.basePriceCents, kind: space.priceKind }} rules={rules} /></div>
+            <div className="px-5 pt-5"><PriceRules spaceId={id} base={{ priceCents: space.basePriceCents, kind: space.priceKind, checkInTime: space.checkInTime, checkOutTime: space.checkOutTime, offer: space.offerBasePrice }} rules={rules} /></div>
           </Card>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { baseOption, describeOption, isFixedPrice } from "@/lib/packages";
 import { ShareButton } from "@/components/spaces/share-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -51,7 +52,7 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
   const horizon = new Date(Date.now() + 365 * 86400_000);
   const [photos, rules, busy, user] = await Promise.all([
     db.select({ id: spaceImages.id }).from(spaceImages).where(eq(spaceImages.spaceId, s.id)).orderBy(asc(spaceImages.position)),
-    db.select().from(priceRules).where(eq(priceRules.spaceId, s.id)).orderBy(asc(priceRules.createdAt)),
+    db.select().from(priceRules).where(eq(priceRules.spaceId, s.id)).orderBy(asc(priceRules.sortOrder), asc(priceRules.createdAt)),
     busyDays(s.id, new Date(), horizon),
     getCurrentUser(),
   ]);
@@ -121,8 +122,19 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
             <section className="border-b border-line py-6">
               <h2 className="text-xl font-semibold">Valores</h2>
               <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
-                <li className="flex justify-between px-4 py-3 text-sm"><span>Valor base</span><b>{brl(s.basePriceCents)} / {PRICE_KIND_LABEL[s.priceKind]}</b></li>
-                {rules.map((r) => <li key={r.id} className="flex justify-between px-4 py-3 text-sm"><span>{r.label}</span><b>{brl(r.priceCents)} / {PRICE_KIND_LABEL[r.kind]}</b></li>)}
+                {(s.offerBasePrice ? [baseOption(s), ...rules] : rules).map((r) => (
+                  <li key={r.id} className="flex items-start justify-between gap-4 px-4 py-3.5 text-sm">
+                    <span className="min-w-0">
+                      <span className="block font-medium text-ink">{r.label}</span>
+                      <span className="mt-0.5 block text-[13px] text-muted">{describeOption(r, s)}</span>
+                      {r.description && <span className="mt-0.5 block text-[13px] text-muted">{r.description}</span>}
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <b className="block text-[15px] text-ink">{brl(r.priceCents)}</b>
+                      <span className="text-xs text-muted">{isFixedPrice(r) && r.id !== "base" ? "valor fechado" : `por ${PRICE_KIND_LABEL[r.kind]}`}</span>
+                    </span>
+                  </li>
+                ))}
               </ul>
             </section>
           )}
@@ -162,8 +174,8 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
 
         <aside id="reservar" className="scroll-mt-24 lg:sticky lg:top-24 lg:h-fit">
           <BookingWidget
-            space={{ id: s.id, capacity: s.capacity, basePriceCents: s.basePriceCents, priceKind: s.priceKind, depositPercent: s.depositPercent, checkInTime: s.checkInTime, checkOutTime: s.checkOutTime }}
-            options={rules.map((r) => ({ id: r.id, label: r.label, kind: r.kind, priceCents: r.priceCents }))}
+            space={{ id: s.id, capacity: s.capacity, basePriceCents: s.basePriceCents, priceKind: s.priceKind, depositPercent: s.depositPercent, checkInTime: s.checkInTime, checkOutTime: s.checkOutTime, offerBasePrice: s.offerBasePrice }}
+            options={rules}
             busy={busy}
             today={today}
             viewer={viewer}
@@ -172,7 +184,16 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
         </aside>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-        <p className="text-lg font-semibold">{brl(s.basePriceCents)} <span className="text-sm font-normal text-muted">/ {PRICE_KIND_LABEL[s.priceKind]}</span></p>
+        {(() => {
+          const offered = s.offerBasePrice || rules.length === 0 ? [baseOption(s), ...rules] : rules;
+          const low = offered.reduce((m, r) => (r.priceCents < m.priceCents ? r : m), offered[0]!);
+          return (
+            <p className="text-lg font-semibold">
+              {offered.length > 1 && <span className="mr-1 text-sm font-normal text-muted">a partir de</span>}
+              {brl(low.priceCents)} {!(isFixedPrice(low) && low.id !== "base") && <span className="text-sm font-normal text-muted">/ {PRICE_KIND_LABEL[low.kind]}</span>}
+            </p>
+          );
+        })()}
         <a href="#reservar" className="inline-flex h-11 items-center rounded-xl bg-brand-600 px-6 font-semibold text-white">Reservar</a>
       </div>
       <div className="h-16 lg:hidden" />

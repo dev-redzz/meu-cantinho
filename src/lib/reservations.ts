@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, sum } from "drizzle-orm";
 import { db } from "@/db";
+import { addDays, baseOption, daysList, effectiveTimes, isFlexTime, isPackage, weekdayOf, type PriceOption } from "@/lib/packages";
 import { reservations, reservationEvents, spaces, priceRules, payments, customers, tenants, type ReservationStatus } from "@/db/schema";
 import { findConflict } from "./availability";
 import { quote, unitWord } from "./pricing";
@@ -34,9 +35,24 @@ export async function resolvePrice(spaceId: string, option: string) {
   if (!space) return null;
   if (option && option !== "base") {
     const [rule] = await db.select().from(priceRules).where(and(eq(priceRules.id, option), eq(priceRules.spaceId, spaceId))).limit(1);
-    if (rule) return { space, label: rule.label, kind: rule.kind, unit: rule.priceCents };
+    if (rule) return { space, label: rule.label, kind: rule.kind, unit: rule.priceCents, opt: rule as PriceOption };
   }
-  return { space, label: "Valor base", kind: space.priceKind, unit: space.basePriceCents };
+  return { space, label: "Valor base", kind: space.priceKind, unit: space.basePriceCents, opt: baseOption(space), hiddenBase: !space.offerBasePrice };
+}
+
+/** Aplica as regras do pacote (dias permitidos, horários e saída automática) a um pedido feito pelo site. */
+export function applyPackageRules(opt: PriceOption, space: { checkInTime: string; checkOutTime: string }, d: { startDate: string; startTime: string; endDate: string; endTime: string }) {
+  if (opt.startDays.length && opt.startDays.length < 7 && !opt.startDays.includes(weekdayOf(d.startDate))) {
+    return { error: `${opt.label}: a entrada é só ${daysList(opt.startDays)}.` } as const;
+  }
+  const out = { ...d };
+  if (!isFlexTime(opt)) {
+    const t = effectiveTimes(opt, space);
+    out.startTime = t.start;
+    out.endTime = t.end;
+  }
+  if (isPackage(opt)) out.endDate = addDays(d.startDate, opt.durationDays!);
+  return { value: out } as const;
 }
 
 export async function createReservation(input: NewReservationInput): Promise<CreateResult> {
@@ -45,6 +61,12 @@ export async function createReservation(input: NewReservationInput): Promise<Cre
   const { space } = price;
   if (input.requireActiveSpace && space.status !== "active") return { ok: false, error: "Este espaço não está recebendo reservas no momento." };
 
+  if (input.source === "site") {
+    if ("hiddenBase" in price && price.hiddenBase) return { ok: false, error: "Escolha uma das opções de preço do anúncio.", field: "priceOption" };
+    const r = applyPackageRules(price.opt, space, input);
+    if ("error" in r) return { ok: false, error: r.error!, field: "startDate" };
+    Object.assign(input, r.value);
+  }
   const start = fromLocal(input.startDate, input.startTime);
   const end = fromLocal(input.endDate, input.endTime);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return { ok: false, error: "Datas inválidas.", field: "startDate" };

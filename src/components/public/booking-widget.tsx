@@ -7,8 +7,9 @@ import { ActionForm, Field, Input, Select, Textarea, Checkbox, SubmitButton } fr
 import { openPicker } from "./date-field";
 import { requestReservationAction } from "@/app/(site)/espacos/[slug]/actions";
 import { brl, cn, PRICE_KIND_LABEL } from "@/lib/utils";
+import { addDays, baseOption, daysList, describeOption, effectiveTimes, isFixedPrice, isFlexTime, isPackage, weekdayOf, type PriceOption } from "@/lib/packages";
 
-type Opt = { id: string; label: string; kind: string; priceCents: number };
+type Opt = PriceOption;
 
 function qty(kind: string, s: Date, e: Date) {
   const ms = e.getTime() - s.getTime();
@@ -26,10 +27,21 @@ function fmtDay(v: string) {
   return `${WEEK[d.getUTCDay()]}, ${v.slice(8, 10)}/${v.slice(5, 7)}`;
 }
 
-function PickerCell({ label, value, display, placeholder, icon: Icon, type, name, min, onChange, className }: {
-  label: string; value: string; display: string; placeholder: string; icon: typeof Clock; type: "date" | "time"; name: string; min?: string; onChange: (v: string) => void; className?: string;
+function PickerCell({ label, value, display, placeholder, icon: Icon, type, name, min, onChange, className, locked }: {
+  label: string; value: string; display: string; placeholder: string; icon: typeof Clock; type: "date" | "time"; name: string; min?: string; onChange: (v: string) => void; className?: string; locked?: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  if (locked)
+    return (
+      <div className={cn("relative flex items-center justify-between gap-2 bg-canvas/60 px-4 py-3", className)} title="Definido pelo proprietário">
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold text-muted">{label}</span>
+          <span className={cn("mt-0.5 block truncate text-[15px]", value ? "font-medium text-ink" : "text-muted/70")}>{value ? display : placeholder}</span>
+        </span>
+        <Lock className="size-3.5 shrink-0 text-muted" aria-label="Definido pelo proprietário" />
+        <input type="hidden" name={name} value={value} />
+      </div>
+    );
   return (
     <div
       role="button"
@@ -51,31 +63,38 @@ function PickerCell({ label, value, display, placeholder, icon: Icon, type, name
 export function BookingWidget({
   space, options, busy, today, viewer, loginHref,
 }: {
-  space: { id: string; capacity: number; basePriceCents: number; priceKind: string; depositPercent: number; checkInTime: string; checkOutTime: string };
+  space: { id: string; capacity: number; basePriceCents: number; priceKind: string; depositPercent: number; checkInTime: string; checkOutTime: string; offerBasePrice: boolean };
   options: Opt[];
   busy: string[];
   today: string;
   viewer: "guest" | "customer" | "staff";
   loginHref: string;
 }) {
-  const all: Opt[] = [{ id: "base", label: "Valor base", kind: space.priceKind, priceCents: space.basePriceCents }, ...options];
-  const [opt, setOpt] = useState("base");
+  const all: Opt[] = space.offerBasePrice || options.length === 0 ? [baseOption(space), ...options] : options;
+  const [opt, setOpt] = useState(all[0]!.id);
   const [sd, setSd] = useState("");
-  const [ed, setEd] = useState("");
-  const [st, setSt] = useState(space.checkInTime);
-  const [et, setEt] = useState(space.checkOutTime);
+  const [edRaw, setEd] = useState("");
+  const [stRaw, setSt] = useState(space.checkInTime);
+  const [etRaw, setEt] = useState(space.checkOutTime);
   const [guests, setGuests] = useState(Math.min(10, space.capacity));
   const [details, setDetails] = useState(false);
   const o = all.find((x) => x.id === opt)!;
   const busySet = useMemo(() => new Set(busy), [busy]);
+  const flex = isFlexTime(o);
+  const pkg = isPackage(o);
+  const fixedT = effectiveTimes(o, space);
+  const st = flex ? stRaw : fixedT.start;
+  const et = flex ? etRaw : fixedT.end;
+  const ed = pkg ? (sd ? addDays(sd, o.durationDays!) : "") : edRaw;
+  const dayOk = !sd || !o.startDays.length || o.startDays.length === 7 || o.startDays.includes(weekdayOf(sd));
 
   const calc = useMemo(() => {
-    if (!sd || !ed) return null;
+    if (!sd || !ed || !dayOk) return null;
     const q = qty(o.kind, new Date(`${sd}T${st}:00-03:00`), new Date(`${ed}T${et}:00-03:00`));
     if (!q) return null;
     const total = q * o.priceCents;
     return { q, total, dep: Math.round((total * space.depositPercent) / 100) };
-  }, [sd, ed, st, et, o, space.depositPercent]);
+  }, [sd, ed, st, et, o, dayOk, space.depositPercent]);
 
   const rangeBusy = useMemo(() => {
     if (!sd || !ed) return false;
@@ -88,7 +107,7 @@ export function BookingWidget({
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
       <div className="flex items-end justify-between gap-3 border-b border-line px-5 py-4">
-        <p className="text-2xl font-semibold tracking-tight">{brl(o.priceCents)} <span className="text-base font-normal text-muted">/ {PRICE_KIND_LABEL[o.kind]}</span></p>
+        <p className="text-2xl font-semibold tracking-tight">{brl(o.priceCents)} <span className="text-base font-normal text-muted">{isFixedPrice(o) ? (o.id === "base" ? `/ ${PRICE_KIND_LABEL[o.kind]}` : "valor fechado") : `/ ${PRICE_KIND_LABEL[o.kind]}`}</span></p>
         {space.depositPercent > 0 && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">Sinal de {space.depositPercent}%</span>}
       </div>
       <ActionForm action={requestReservationAction} className="space-y-4 p-5">
@@ -97,21 +116,25 @@ export function BookingWidget({
         {all.length > 1 ? (
           <Field label="Opção de preço" name="priceOption">
             <Select name="priceOption" value={opt} onChange={(e) => setOpt(e.target.value)}>
-              {all.map((x) => <option key={x.id} value={x.id}>{x.label} — {brl(x.priceCents)} / {PRICE_KIND_LABEL[x.kind]}</option>)}
+              {all.map((x) => <option key={x.id} value={x.id}>{x.label} — {brl(x.priceCents)}{isFixedPrice(x) && x.id !== "base" ? "" : ` / ${PRICE_KIND_LABEL[x.kind]}`}</option>)}
             </Select>
           </Field>
         ) : (
-          <input type="hidden" name="priceOption" value="base" />
+          <input type="hidden" name="priceOption" value={all[0]!.id} />
         )}
 
+        <p className="-mt-1 rounded-lg bg-brand-50/70 px-3 py-2 text-[13px] text-brand-800">
+          {describeOption(o, space)}{o.description ? <span className="block text-brand-700/80">{o.description}</span> : null}
+        </p>
         <div className="overflow-hidden rounded-xl border border-line">
           <div className="grid grid-cols-2">
-            <PickerCell className="border-r border-b border-line" label="Entrada" type="date" name="startDate" min={today} value={sd} display={fmtDay(sd)} placeholder="Selecionar" icon={CalendarDays} onChange={(v) => { setSd(v); if (!ed || ed < v) setEd(v); }} />
-            <PickerCell className="border-b border-line" label="Saída" type="date" name="endDate" min={sd || today} value={ed} display={fmtDay(ed)} placeholder="Selecionar" icon={CalendarDays} onChange={setEd} />
-            <PickerCell className="border-r border-line" label="Chegada" type="time" name="startTime" value={st} display={st} placeholder="--:--" icon={Clock} onChange={setSt} />
-            <PickerCell label="Saída às" type="time" name="endTime" value={et} display={et} placeholder="--:--" icon={Clock} onChange={setEt} />
+            <PickerCell className="border-r border-b border-line" label="Entrada" type="date" name="startDate" min={today} value={sd} display={fmtDay(sd)} placeholder="Selecionar" icon={CalendarDays} onChange={(v) => { setSd(v); if (!edRaw || edRaw < v) setEd(v); }} />
+            <PickerCell className="border-b border-line" label="Saída" type="date" name="endDate" min={sd || today} value={ed} display={fmtDay(ed)} placeholder={pkg ? "Automática" : "Selecionar"} icon={CalendarDays} onChange={setEd} locked={pkg} />
+            <PickerCell className="border-r border-line" label="Chegada" type="time" name="startTime" value={st} display={st} placeholder="--:--" icon={Clock} onChange={setSt} locked={!flex} />
+            <PickerCell label="Saída às" type="time" name="endTime" value={et} display={et} placeholder="--:--" icon={Clock} onChange={setEt} locked={!flex} />
           </div>
         </div>
+        {!dayOk && <p className="-mt-2 rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">“{o.label}” tem entrada só {daysList(o.startDays)}. Escolha outra data.</p>}
         <Field name="startDate">{null}</Field>
         <Field name="endDate">{null}</Field>
         {rangeBusy && <p className="-mt-2 rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">Parte desse período já está ocupada. Escolha outras datas.</p>}
@@ -141,7 +164,7 @@ export function BookingWidget({
         <div className="rounded-xl bg-canvas px-4 py-3 text-sm">
           {calc ? (
             <dl className="space-y-1.5">
-              <div className="flex justify-between text-muted"><dt>{brl(o.priceCents)} × {calc.q} {word[o.kind]![calc.q === 1 ? 0 : 1]}</dt><dd>{brl(calc.total)}</dd></div>
+              <div className="flex justify-between text-muted"><dt>{isFixedPrice(o) ? o.label : <>{brl(o.priceCents)} × {calc.q} {word[o.kind]![calc.q === 1 ? 0 : 1]}</>}</dt><dd>{brl(calc.total)}</dd></div>
               <div className="flex justify-between text-base font-semibold text-ink"><dt>Total</dt><dd>{brl(calc.total)}</dd></div>
               {space.depositPercent > 0 && <div className="flex justify-between border-t border-line pt-1.5 text-muted"><dt>Sinal para reservar</dt><dd className="font-semibold text-brand-700">{brl(calc.dep)}</dd></div>}
             </dl>

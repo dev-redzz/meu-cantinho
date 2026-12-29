@@ -8,9 +8,14 @@ export const coverSql = sql<string | null>`(SELECT id FROM space_images WHERE sp
 
 export const featuredSql = sql<boolean>`COALESCE((SELECT (p.features->>'featured')::boolean FROM plans p JOIN tenants t2 ON t2.plan_id = p.id WHERE t2.id = "spaces"."tenant_id"), false)`;
 
+/** Preço mostrado no catálogo: o valor base, ou o menor pacote quando o dono escondeu o valor base. */
+export const displayPriceSql = sql<number>`(CASE WHEN "spaces"."offer_base_price" THEN "spaces"."base_price_cents" ELSE COALESCE((SELECT MIN(pr.price_cents) FROM price_rules pr WHERE pr.space_id = "spaces"."id"), "spaces"."base_price_cents") END)::int`;
+export const displayKindSql = sql<string>`(CASE WHEN "spaces"."offer_base_price" THEN "spaces"."price_kind"::text ELSE COALESCE((SELECT pr.kind::text FROM price_rules pr WHERE pr.space_id = "spaces"."id" ORDER BY pr.price_cents LIMIT 1), "spaces"."price_kind"::text) END)`;
+export const fromPriceSql = sql<boolean>`(NOT "spaces"."offer_base_price" AND EXISTS (SELECT 1 FROM price_rules pr WHERE pr.space_id = "spaces"."id"))`;
+
 export const publicSpaceFields = {
   slug: spaces.slug, name: spaces.name, category: spaces.category, city: spaces.city, state: spaces.state,
-  capacity: spaces.capacity, basePriceCents: spaces.basePriceCents, priceKind: spaces.priceKind, cover: coverSql, featured: featuredSql,
+  capacity: spaces.capacity, basePriceCents: displayPriceSql, priceKind: displayKindSql, fromPrice: fromPriceSql, cover: coverSql, featured: featuredSql,
 };
 
 export function visibleSpaceConds(): SQL[] {
@@ -24,12 +29,12 @@ export async function searchSpaces(f: CatalogFilters, pageSize = 24) {
   if (f.cidade) conds.push(ilike(spaces.city, `%${f.cidade.split("-")[0]!.trim()}%`));
   if (f.categoria) conds.push(eq(spaces.category, f.categoria));
   const min = Number(f.min), max = Number(f.max), ppl = Number(f.pessoas);
-  if (min > 0) conds.push(gte(spaces.basePriceCents, Math.round(min * 100)));
-  if (max > 0) conds.push(lte(spaces.basePriceCents, Math.round(max * 100)));
+  if (min > 0) conds.push(sql`${displayPriceSql} >= ${Math.round(min * 100)}`);
+  if (max > 0) conds.push(sql`${displayPriceSql} <= ${Math.round(max * 100)}`);
   if (ppl > 0) conds.push(gte(spaces.capacity, Math.floor(ppl)));
   if (f.data && /^\d{4}-\d{2}-\d{2}$/.test(f.data)) conds.push(sql`NOT ${spacesBusyOnDaySql(f.data)}`);
   const page = Math.max(1, Number(f.pagina) || 1);
-  const order = f.ordem === "menor" ? [asc(spaces.basePriceCents)] : f.ordem === "maior" ? [desc(spaces.basePriceCents)] : f.ordem === "recentes" ? [desc(spaces.createdAt)] : [desc(featuredSql), desc(spaces.createdAt)];
+  const order = f.ordem === "menor" ? [asc(displayPriceSql)] : f.ordem === "maior" ? [desc(displayPriceSql)] : f.ordem === "recentes" ? [desc(spaces.createdAt)] : [desc(featuredSql), desc(spaces.createdAt)];
   const where = and(...conds);
   const [rows, [{ total }]] = await Promise.all([
     db.select(publicSpaceFields).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(where).orderBy(...order).limit(pageSize).offset((page - 1) * pageSize),

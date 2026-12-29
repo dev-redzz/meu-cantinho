@@ -153,28 +153,68 @@ export async function makeCoverAction(photoId: string): Promise<ActionState> {
   return { ok: true, message: "Foto de capa definida." };
 }
 
+const optTime = z.string().trim().optional().transform((v) => v || null).refine((v) => v == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(v), "Horário inválido.");
 const ruleSchema = z.object({
   label: z.string().trim().min(2, "Dê um nome, ex.: Fim de semana.").max(60),
   kind: z.enum(["diaria", "periodo", "hora", "evento"]),
   price: moneySchema,
+  startTime: optTime,
+  endTime: optTime,
+  durationDays: z.string().trim().optional().transform((v) => (v === "" || v == null ? null : Number(v))).refine((v) => v == null || (Number.isInteger(v) && v >= 0 && v <= 30), "Use de 0 a 30 dias."),
+  flexTime: checkbox,
+  description: optionalText(160),
 });
+
+function ruleValues(fd: FormData) {
+  const parsed = ruleSchema.safeParse(formObject(fd));
+  if (!parsed.success) return { error: zodErrors(parsed.error) } as const;
+  const d = parsed.data;
+  const priceCents = toCents(d.price);
+  if (priceCents <= 0) return { error: { ok: false, error: "Informe o valor.", fieldErrors: { price: "Informe o valor." } } as ActionState } as const;
+  const startDays = [...new Set(fd.getAll("startDays").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
+  const fixed = d.kind === "periodo" || d.kind === "evento";
+  return {
+    value: {
+      label: d.label,
+      kind: d.kind,
+      priceCents,
+      startDays: startDays.length === 7 ? [] : startDays,
+      startTime: d.startTime,
+      endTime: d.endTime,
+      durationDays: fixed ? d.durationDays : null,
+      flexTime: d.kind === "hora" ? true : d.flexTime,
+      description: d.description || null,
+    },
+  } as const;
+}
 
 export async function addPriceRuleAction(spaceId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await requireTenant("espacos");
   if (!(await ownSpace(ctx.tenant.id, spaceId))) return { ok: false, error: "Espaço não encontrado." };
-  const parsed = ruleSchema.safeParse(formObject(fd));
-  if (!parsed.success) return zodErrors(parsed.error);
-  const priceCents = toCents(parsed.data.price);
-  if (priceCents <= 0) return { ok: false, fieldErrors: { price: "Informe um valor maior que zero." }, error: "Revise o valor." };
+  const r = ruleValues(fd);
+  if ("error" in r) return r.error!;
   const [{ n }] = await db.select({ n: count() }).from(priceRules).where(eq(priceRules.spaceId, spaceId));
   if (Number(n) >= 12) return { ok: false, error: "Limite de 12 opções de preço por espaço." };
-  await db.insert(priceRules).values({ spaceId, tenantId: ctx.tenant.id, label: parsed.data.label, kind: parsed.data.kind, priceCents });
+  await db.insert(priceRules).values({ spaceId, tenantId: ctx.tenant.id, sortOrder: Number(n), ...r.value });
   return { ok: true, message: "Opção de preço adicionada." };
+}
+
+export async function updatePriceRuleAction(ruleId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await requireTenant("espacos");
+  const r = ruleValues(fd);
+  if ("error" in r) return r.error!;
+  const res = await db.update(priceRules).set(r.value).where(and(eq(priceRules.id, ruleId), eq(priceRules.tenantId, ctx.tenant.id))).returning({ id: priceRules.id });
+  if (!res.length) return { ok: false, error: "Opção não encontrada." };
+  return { ok: true, message: "Opção de preço atualizada." };
 }
 
 export async function deletePriceRuleAction(ruleId: string): Promise<ActionState> {
   const ctx = await requireTenant("espacos");
-  await db.delete(priceRules).where(and(eq(priceRules.id, ruleId), eq(priceRules.tenantId, ctx.tenant.id)));
+  const [gone] = await db.delete(priceRules).where(and(eq(priceRules.id, ruleId), eq(priceRules.tenantId, ctx.tenant.id))).returning({ spaceId: priceRules.spaceId });
+  if (gone) {
+    const [{ n }] = await db.select({ n: count() }).from(priceRules).where(eq(priceRules.spaceId, gone.spaceId));
+    if (!Number(n)) await db.update(spaces).set({ offerBasePrice: true }).where(eq(spaces.id, gone.spaceId));
+  }
   return { ok: true, message: "Opção de preço removida." };
 }
 
@@ -207,4 +247,15 @@ export async function deleteBlockAction(id: string): Promise<ActionState> {
   const ctx = await requireTenant("reservas");
   await db.delete(blockedDates).where(and(eq(blockedDates.id, id), eq(blockedDates.tenantId, ctx.tenant.id)));
   return { ok: true, message: "Bloqueio removido." };
+}
+
+export async function setOfferBasePriceAction(spaceId: string, offer: boolean): Promise<ActionState> {
+  const ctx = await requireTenant("espacos");
+  if (!(await ownSpace(ctx.tenant.id, spaceId))) return { ok: false, error: "Espaço não encontrado." };
+  if (!offer) {
+    const [{ n }] = await db.select({ n: count() }).from(priceRules).where(eq(priceRules.spaceId, spaceId));
+    if (!Number(n)) return { ok: false, error: "Crie pelo menos uma opção de preço antes de esconder o valor base." };
+  }
+  await db.update(spaces).set({ offerBasePrice: offer }).where(and(eq(spaces.id, spaceId), eq(spaces.tenantId, ctx.tenant.id)));
+  return { ok: true, message: offer ? "O valor base volta a aparecer na reserva." : "O valor base não aparece mais como opção." };
 }
