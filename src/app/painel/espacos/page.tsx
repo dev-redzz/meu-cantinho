@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/button";
 import { NewSpaceDrawer } from "@/components/spaces/new-space-drawer";
+import { CopyLinkButton } from "@/components/spaces/share-link";
+import { appUrl } from "@/lib/mercadopago";
 import { brl, cn, PRICE_KIND_LABEL, CATEGORIES } from "@/lib/utils";
 
 export const metadata = { title: "Meus espaços" };
@@ -23,7 +25,7 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
   const list = await db
     .select({
       id: spaces.id, name: spaces.name, category: spaces.category, city: spaces.city, state: spaces.state, capacity: spaces.capacity,
-      basePriceCents: spaces.basePriceCents, priceKind: spaces.priceKind, status: spaces.status,
+      basePriceCents: spaces.basePriceCents, priceKind: spaces.priceKind, status: spaces.status, slug: spaces.slug,
       cover: sql<string | null>`(SELECT id FROM space_images WHERE space_id = "spaces"."id" ORDER BY position LIMIT 1)`,
       photos: sql<number>`(SELECT count(*)::int FROM space_images WHERE space_id = "spaces"."id")`,
     })
@@ -32,6 +34,7 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
     .orderBy(asc(spaces.status), desc(spaces.createdAt));
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(spaces).where(eq(spaces.tenantId, ctx.tenant.id));
   const limit = ctx.plan?.maxSpaces;
+  const base = appUrl();
   const atLimit = Boolean(limit && total >= limit);
   const usedCats = CATEGORIES.filter((c) => c !== "Outro");
 
@@ -85,10 +88,11 @@ export default async function SpacesPage({ searchParams }: { searchParams: Promi
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><MapPin className="size-3.5" /> {s.city}-{s.state}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted"><Users className="size-3.5" /> Até {s.capacity} pessoas · {s.photos} fotos</p>
                 <p className="mt-2 text-lg font-semibold text-brand-600">{brl(s.basePriceCents)} <span className="text-sm font-normal text-muted">/ {PRICE_KIND_LABEL[s.priceKind]}</span></p>
-                <div className="mt-3 flex gap-2 border-t border-line pt-3">
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
                   <Link href={`/painel/espacos/${s.id}`} className={buttonClass({ variant: "secondary", size: "sm" })}><Pencil className="size-3.5" /> Editar</Link>
                   <Link href={`/painel/espacos/${s.id}#precos`} className={buttonClass({ variant: "secondary", size: "sm" })}><BadgeDollarSign className="size-3.5" /> Preços</Link>
                   <Link href={`/painel/espacos/${s.id}#fotos`} className={buttonClass({ variant: "secondary", size: "sm" })}><ImageIcon className="size-3.5" /> Fotos</Link>
+                  {s.status === "active" && <CopyLinkButton url={`${base}/espacos/${s.slug}`} />}
                 </div>
               </div>
             </article>

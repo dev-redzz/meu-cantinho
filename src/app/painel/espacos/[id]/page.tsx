@@ -12,6 +12,8 @@ import { buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { SpaceForm } from "@/components/spaces/space-form";
 import { PhotosManager, PriceRules } from "@/components/spaces/space-manage";
+import { ShareLinkCard } from "@/components/spaces/share-link";
+import { appUrl } from "@/lib/mercadopago";
 import { toggleSpaceStatusAction, deleteSpaceAction } from "../actions";
 
 export const metadata = { title: "Editar espaço" };
@@ -73,6 +75,7 @@ export default async function EditSpace({ params, searchParams }: { params: Prom
           </div>
         </Card>
         <div className="space-y-6">
+          <ShareLinkCard url={`${appUrl()}/espacos/${space.slug}`} name={space.name} active={space.status === "active"} />
           <Card className="scroll-mt-24 pb-5" id="fotos">
             <CardHeader title="Fotos" description="A primeira foto é a capa no catálogo." />
             <div className="px-5 pt-5"><PhotosManager spaceId={id} photos={photos} /></div>

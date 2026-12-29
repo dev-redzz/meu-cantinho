@@ -28,7 +28,17 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const row = await load((await params).slug);
   if (!row) return { title: "Espaço não encontrado" };
-  return { title: `${row.s.name} — ${row.s.city}-${row.s.state}`, description: row.s.description.slice(0, 160) };
+  const [cover] = await db.select({ id: spaceImages.id }).from(spaceImages).where(eq(spaceImages.spaceId, row.s.id)).orderBy(asc(spaceImages.position)).limit(1);
+  const title = `${row.s.name} — ${row.s.city}-${row.s.state}`;
+  const description = row.s.description.slice(0, 160);
+  const images = cover ? [{ url: `/api/img/${cover.id}?og=1`, width: 1200, height: 630, alt: row.s.name }] : undefined;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/espacos/${row.s.slug}` },
+    openGraph: { type: "website", siteName: "Meu Cantinho", locale: "pt_BR", title, description, url: `/espacos/${row.s.slug}`, images },
+    twitter: { card: images ? "summary_large_image" : "summary", title, description },
+  };
 }
 
 export default async function SpacePage({ params }: { params: Promise<{ slug: string }> }) {
