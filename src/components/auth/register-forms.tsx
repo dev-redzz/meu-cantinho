@@ -58,9 +58,6 @@ export function OwnerRegisterForm({ plans, defaults }: { plans: PlanOpt[]; defau
         <Checkbox name="terms" label={<span>Li e aceito os <Link href="/termos" target="_blank" className="text-brand-600 underline">termos de uso</Link> e a <Link href="/privacidade" target="_blank" className="text-brand-600 underline">política de privacidade</Link>.</span>} />
       </Field>
       <SubmitButton size="lg" className="w-full" pendingText="Criando sua conta...">Criar conta e começar</SubmitButton>
-      <p className="text-center text-sm text-muted">
-        Já tem conta? <Link href="/entrar" className="font-medium text-brand-600">Entrar</Link>
-      </p>
     </ActionForm>
   );
 }
@@ -90,9 +87,6 @@ export function CustomerRegisterForm({ next }: { next?: string }) {
         <Checkbox name="terms" label={<span>Aceito os <Link href="/termos" target="_blank" className="text-brand-600 underline">termos de uso</Link> e a <Link href="/privacidade" target="_blank" className="text-brand-600 underline">política de privacidade</Link>.</span>} />
       </Field>
       <SubmitButton size="lg" className="w-full" pendingText="Criando conta...">Criar minha conta</SubmitButton>
-      <p className="text-center text-sm text-muted">
-        Já tem conta? <Link href={`/entrar?tipo=cliente${next ? `&next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-brand-600">Entrar</Link>
-      </p>
     </ActionForm>
   );
 }
