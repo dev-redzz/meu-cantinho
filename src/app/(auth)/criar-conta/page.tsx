@@ -13,7 +13,7 @@ export default async function CustomerSignup({ searchParams }: { searchParams: P
   if (user) redirect(homeFor(user.role));
   const next = sp.next?.startsWith("/") && !sp.next.startsWith("//") ? sp.next : undefined;
   return (
-    <AuthShell title="Crie sua conta" subtitle="Acompanhe reservas, pagamentos e contratos">
+    <AuthShell wide title="Crie sua conta" subtitle="Acompanhe reservas, pagamentos e contratos">
       <CustomerRegisterForm next={next} />
       {googleConfigured() && <GoogleButton tipo="cliente" />}
     </AuthShell>

@@ -3,98 +3,94 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion, MotionConfig } from "motion/react";
-import { Headset, Layers, Lock } from "lucide-react";
+import { ArrowLeft, CalendarCheck, FileText, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export function AuthShell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
+export function AuthShell({ children, title, subtitle, wide }: { children: React.ReactNode; title: string; subtitle: string; wide?: boolean }) {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid min-h-dvh lg:grid-cols-[1fr_1fr]">
-        <aside className="relative hidden overflow-hidden lg:block">
-          <motion.div className="absolute inset-0" initial={{ scale: 1.12, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1.4, ease }}>
-            <Image src="/img/hero.jpg" alt="Área de piscina de uma chácara" fill priority sizes="50vw" className="object-cover" />
+      <div className="grid min-h-dvh bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <aside className="relative hidden overflow-hidden bg-navy-950 lg:block">
+          <motion.div className="absolute inset-0" initial={{ scale: 1.1, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1.6, ease }}>
+            <Image src="/img/hero.jpg" alt="" fill priority sizes="50vw" className="object-cover" />
           </motion.div>
-          <div className="absolute inset-0 bg-gradient-to-b from-navy-950/55 via-navy-900/45 to-navy-950/80" />
-          <motion.div
-            className="absolute inset-0 bg-navy-900"
-            initial={{ clipPath: "circle(150% at 0% 100%)" }}
-            animate={{ clipPath: "circle(0% at 0% 100%)" }}
-            transition={{ duration: 1.1, ease, delay: 0.15 }}
-          />
-          <svg className="pointer-events-none absolute -bottom-10 -left-10 h-[60%] w-[120%]" viewBox="0 0 800 300" fill="none" aria-hidden>
+          <div className="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-950/55 to-navy-950/10" />
+          <svg className="pointer-events-none absolute -bottom-24 -left-24 h-[420px] w-[140%]" viewBox="0 0 800 300" fill="none" aria-hidden>
             <motion.path
-              d="M20 120 C 60 300, 520 300, 790 40"
-              stroke="url(#sw)"
-              strokeWidth="22"
+              d="M20 60 C 80 300, 520 300, 790 20"
+              stroke="#1a6dff"
+              strokeWidth="16"
               strokeLinecap="round"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 0.9 }}
-              transition={{ duration: 1.3, ease, delay: 0.7 }}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.4, ease, delay: 0.5 }}
             />
-            <defs>
-              <linearGradient id="sw" x1="0" x2="1">
-                <stop offset="0" stopColor="#1a6dff" />
-                <stop offset="1" stopColor="#4d8fff" stopOpacity="0.3" />
-              </linearGradient>
-            </defs>
           </svg>
-          <div className="relative flex h-full flex-col items-center justify-center px-12 text-center text-white">
-            <motion.div initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, ease, delay: 0.9 }}>
-              <Logo tone="light" size="lg" href={null} />
+          <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
+            <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease, delay: 0.3 }}>
+              <Logo tone="light" href="/" />
             </motion.div>
-            <motion.h2
-              className="mt-8 max-w-md font-display text-5xl leading-[1.05] font-semibold tracking-tight"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease, delay: 1.1 }}
-            >
-              Bem-vindo ao Meu Cantinho
-            </motion.h2>
-            <motion.p className="mt-4 text-lg text-white/85" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 1.35 }}>
-              Gerencie seus espaços e reservas com segurança.
-            </motion.p>
-            <motion.ul
-              className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/80"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 1.55 }}
-            >
-              <li className="flex items-center gap-1.5"><Lock className="size-4" /> Acesso seguro</li>
-              <li className="flex items-center gap-1.5"><Layers className="size-4" /> Gestão unificada</li>
-              <li className="flex items-center gap-1.5"><Headset className="size-4" /> Suporte dedicado</li>
-            </motion.ul>
+            <div className="max-w-lg text-white">
+              <motion.h2 className="font-display text-[44px] leading-[1.05] font-semibold tracking-tight" initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.6 }}>
+                Bem-vindo ao Meu Cantinho
+              </motion.h2>
+              <motion.p className="mt-3 text-lg text-white/80" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.75 }}>
+                Reservas, pagamentos e contratos do seu espaço em um só lugar.
+              </motion.p>
+              <motion.ul
+                className="mt-8 grid gap-3 text-sm text-white/85"
+                initial="hidden"
+                animate="show"
+                variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1, delayChildren: 0.95 } } }}
+              >
+                {[
+                  [CalendarCheck, "Calendário sem reservas em conflito"],
+                  [FileText, "Contratos e comprovantes em PDF"],
+                  [ShieldCheck, "Dados protegidos e separados por empresa"],
+                ].map(([Icon, text]) => {
+                  const I = Icon as typeof CalendarCheck;
+                  return (
+                    <motion.li key={text as string} variants={{ hidden: { opacity: 0, x: -12 }, show: { opacity: 1, x: 0, transition: { duration: 0.5, ease } } }} className="flex items-center gap-3">
+                      <span className="grid size-8 place-items-center rounded-lg bg-white/10 backdrop-blur"><I className="size-4" /></span>
+                      {text as string}
+                    </motion.li>
+                  );
+                })}
+              </motion.ul>
+            </div>
           </div>
         </aside>
 
-        <main className="relative flex flex-col bg-white">
-          <div className="flex justify-end p-5">
-            <Link href="/" className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition hover:text-ink">
-              Voltar ao site
+        <main className="flex min-h-dvh flex-col">
+          <div className="flex items-center justify-between px-6 py-5 sm:px-10">
+            <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink">
+              <ArrowLeft className="size-4" /> Voltar ao site
             </Link>
+            <span className="lg:hidden"><Logo size="sm" href={null} /></span>
           </div>
-          <div className="flex flex-1 items-start justify-center px-6 pb-12 sm:items-center">
+          <div className="flex flex-1 justify-center px-6 pb-10 sm:px-10 lg:items-center">
             <motion.div
-              className="w-full max-w-[420px]"
+              className={wide ? "w-full max-w-[520px]" : "w-full max-w-[420px]"}
               initial="hidden"
               animate="show"
-              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.35 } } }}
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.25 } } }}
             >
-              <motion.div variants={item} className="flex justify-center">
-                <Logo size="md" />
-              </motion.div>
-              <motion.h1 variants={item} className="mt-7 text-center font-display text-[30px] font-semibold tracking-tight text-ink">
+              <motion.h1 variants={item} className="font-display text-[32px] leading-tight font-semibold tracking-tight text-ink">
                 {title}
               </motion.h1>
-              <motion.p variants={item} className="mt-1.5 text-center text-[15px] text-muted">
+              <motion.p variants={item} className="mt-2 text-[15px] text-muted">
                 {subtitle}
               </motion.p>
-              <motion.div variants={item} className="mt-7">
+              <motion.div variants={item} className="mt-8">
                 {children}
               </motion.div>
             </motion.div>
           </div>
+          <p className="px-6 pb-6 text-center text-xs text-muted sm:px-10">
+            © {new Date().getFullYear()} Meu Cantinho · <Link href="/termos" className="hover:text-ink">Termos</Link> · <Link href="/privacidade" className="hover:text-ink">Privacidade</Link>
+          </p>
         </main>
       </div>
     </MotionConfig>

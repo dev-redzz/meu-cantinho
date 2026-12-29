@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ActionForm, Field, Input, Select, Checkbox, SubmitButton } from "@/components/ui/form";
 import { registerCustomerAction, registerOwnerAction, forgotPasswordAction, resetPasswordAction } from "@/app/(auth)/actions";
-import { UFS, brl, cn } from "@/lib/utils";
+import { UFS, brl } from "@/lib/utils";
 
 type PlanOpt = { id: string; name: string; priceCents: number; description: string; maxSpaces: number | null };
 
@@ -39,21 +39,17 @@ export function OwnerRegisterForm({ plans, defaults }: { plans: PlanOpt[]; defau
           </Field>
         </div>
       </div>
-      <Field label="Plano" name="planId" hint="14 dias grátis. Você pode trocar de plano depois.">
-        <div className="grid gap-2">
+      <Field label="Plano" name="planId" hint="14 dias grátis em qualquer plano. Dá para trocar depois.">
+        <div className="grid grid-cols-3 gap-2">
           {plans.map((p) => (
-            <label key={p.id} className={cn("flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 transition has-checked:border-brand-500 has-checked:bg-brand-50")}>
-              <span className="flex items-center gap-3">
-                <input type="radio" name="planId" value={p.id} defaultChecked={p.id === initialPlan} className="accent-brand-600" />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">{p.name}</span>
-                  <span className="block text-[13px] text-muted">{p.maxSpaces ? `Até ${p.maxSpaces} espaços` : "Espaços ilimitados"}</span>
-                </span>
-              </span>
-              <span className="text-sm font-semibold text-ink">{brl(p.priceCents)}<span className="font-normal text-muted">/mês</span></span>
+            <label key={p.id} className="cursor-pointer rounded-xl border border-line px-3 py-2.5 text-center transition has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-500">
+              <input type="radio" name="planId" value={p.id} defaultChecked={p.id === initialPlan} className="sr-only" />
+              <span className="block text-sm font-semibold text-ink">{p.name}</span>
+              <span className="block text-xs text-muted">{brl(p.priceCents)}/mês</span>
             </label>
           ))}
         </div>
+        <Link href="/para-proprietarios" target="_blank" className="mt-1.5 inline-block text-xs font-medium text-brand-600">Comparar planos</Link>
       </Field>
       <Field label="Senha" name="password" hint="Mínimo de 8 caracteres, com letras e números.">
         <Input name="password" type="password" autoComplete="new-password" required />

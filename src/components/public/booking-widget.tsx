@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { ActionForm, Field, Input, Select, Textarea, Checkbox, SubmitButton } from "@/components/ui/form";
+import { openPicker } from "./date-field";
 import { requestReservationAction } from "@/app/(site)/espacos/[slug]/actions";
 import { brl, cn, PRICE_KIND_LABEL } from "@/lib/utils";
 
@@ -67,19 +68,19 @@ export function BookingWidget({
         )}
         {all.length === 1 && <input type="hidden" name="priceOption" value="base" />}
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-line">
-          <label className="border-r border-b border-line px-3 py-2">
+          <label className="cursor-pointer border-r border-b border-line px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
             <span className="block text-[11px] font-semibold text-muted">ENTRADA</span>
             <input type="date" name="startDate" min={today} value={sd} onChange={(e) => { setSd(e.target.value); if (!ed || ed < e.target.value) setEd(e.target.value); }} className="w-full bg-transparent text-sm outline-none" required />
           </label>
-          <label className="border-b border-line px-3 py-2">
+          <label className="cursor-pointer border-b border-line px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
             <span className="block text-[11px] font-semibold text-muted">SAÍDA</span>
             <input type="date" name="endDate" min={sd || today} value={ed} onChange={(e) => setEd(e.target.value)} className="w-full bg-transparent text-sm outline-none" required />
           </label>
-          <label className="border-r border-line px-3 py-2">
+          <label className="cursor-pointer border-r border-line px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
             <span className="block text-[11px] font-semibold text-muted">HORÁRIO</span>
             <input type="time" name="startTime" value={st} onChange={(e) => setSt(e.target.value)} className="w-full bg-transparent text-sm outline-none" />
           </label>
-          <label className="px-3 py-2">
+          <label className="cursor-pointer px-3 py-2 hover:bg-canvas" onClick={(e) => openPicker(e.currentTarget.querySelector("input"))}>
             <span className="block text-[11px] font-semibold text-muted">HORÁRIO</span>
             <input type="time" name="endTime" value={et} onChange={(e) => setEt(e.target.value)} className="w-full bg-transparent text-sm outline-none" />
           </label>

@@ -71,20 +71,6 @@ export function Shell({
           );
         })}
       </nav>
-      <div className="border-t border-line p-3">
-        <div className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5">
-          <Avatar name={user.name} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-            <p className="truncate text-xs text-muted">{roleLabel}</p>
-          </div>
-          <form action={logoutAction}>
-            <button className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink" aria-label="Sair" title="Sair">
-              <LogOut className="size-[18px]" />
-            </button>
-          </form>
-        </div>
-      </div>
     </div>
   );
 

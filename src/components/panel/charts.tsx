@@ -66,3 +66,21 @@ export function IncomeExpenseChart({ data }: { data: Point[] }) {
     </div>
   );
 }
+
+export function GrowthChart({ data }: { data: { ym: string; tenants: number; reservations: number }[] }) {
+  return (
+    <div className="h-[260px] w-full">
+      <ResponsiveContainer>
+        <BarChart data={data} margin={{ top: 10, right: 8, left: -12, bottom: 0 }} barGap={4}>
+          <CartesianGrid stroke="#eef1f6" vertical={false} />
+          <XAxis dataKey="ym" tickFormatter={label} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#5f6c86" }} />
+          <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#5f6c86" }} width={40} />
+          <Tooltip cursor={{ fill: "#f6f8fc" }} labelFormatter={(l) => label(String(l))} contentStyle={{ borderRadius: 10, border: "1px solid #e5eaf2", fontSize: 12 }} />
+          <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+          <Bar dataKey="tenants" name="Novas empresas" fill="#0a1f5c" radius={[6, 6, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="reservations" name="Reservas" fill="#0b5fe8" radius={[6, 6, 0, 0]} maxBarSize={28} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

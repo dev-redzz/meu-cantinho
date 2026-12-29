@@ -89,8 +89,21 @@ export function Field({ label, name, hint, children, className, aside }: {
   );
 }
 
-export function Input({ className, ...p }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input id={p.id ?? p.name} className={cn("input", className)} {...p} />;
+export function Input({ className, onClick, ...p }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const picker = p.type === "date" || p.type === "time";
+  return (
+    <input
+      id={p.id ?? p.name}
+      className={cn("input", picker && "cursor-pointer", className)}
+      onClick={(e) => {
+        if (picker && !p.disabled && !p.readOnly) {
+          try { e.currentTarget.showPicker(); } catch {}
+        }
+        onClick?.(e);
+      }}
+      {...p}
+    />
+  );
 }
 
 export function Textarea({ className, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {

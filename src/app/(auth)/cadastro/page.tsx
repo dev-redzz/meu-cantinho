@@ -20,7 +20,7 @@ export default async function OwnerSignup({ searchParams }: { searchParams: Prom
     .where(eq(plans.active, true))
     .orderBy(asc(plans.sortOrder));
   return (
-    <AuthShell title="Cadastre seu espaço" subtitle="Comece a receber reservas em poucos minutos">
+    <AuthShell wide title="Cadastre seu espaço" subtitle="Crie sua conta de proprietário e comece a receber reservas">
       <OwnerRegisterForm plans={list} defaults={{ name: sp.nome, email: sp.email, plan: sp.plano }} />
       {googleConfigured() && !sp.email && <GoogleButton tipo="proprietario" label="Preencher com Google" />}
     </AuthShell>
