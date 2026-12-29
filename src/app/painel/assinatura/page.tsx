@@ -46,9 +46,9 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           <Card className="mb-6 flex flex-col gap-4 border-brand-200 bg-brand-50/50 p-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="font-semibold">{pendingCharge ? `Mensalidade em aberto${pendingCharge.dueDate ? ` · vence em ${fmtDate(pendingCharge.dueDate)}` : ""}` : t.subscriptionStatus === "trial" ? "Ative sua assinatura" : "Renove sua assinatura"}</p>
-              <p className="text-sm text-muted">Pague {brl(amount)} por Pix. A liberação é automática.</p>
+              <p className="text-sm text-muted">Pague {brl(amount)} por Pix, cartão ou boleto. A liberação é automática.</p>
             </div>
-            <PayButtons card={false} className="sm:w-[260px]" target={{ kind: "subscription" }} amountCents={amount} title={`Plano ${ctx.plan.name}`} />
+            <PayButtons className="sm:w-[240px]" target={{ kind: "subscription" }} amountCents={amount} title={`Plano ${ctx.plan.name}`} />
           </Card>
         );
       })()}

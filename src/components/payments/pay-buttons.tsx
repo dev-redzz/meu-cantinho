@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { CheckCircle2, Clock, CreditCard, Loader2, QrCode, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Clock, CreditCard, Loader2, QrCode, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
@@ -19,43 +19,62 @@ function run(t: Target, method: "pix" | "checkout"): Promise<PayResult> {
   return paySubscriptionAction(method);
 }
 
-export function PayButtons({ target, amountCents, title, card = true, className, stacked }: { target: Target; amountCents: number; title: string; card?: boolean; className?: string; stacked?: boolean }) {
+export function PayButtons({ target, amountCents, title, className }: { target: Target; amountCents: number; title: string; className?: string }) {
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<"pix" | "checkout" | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [charge, setCharge] = useState<ChargeView | null>(null);
 
   const go = (method: "pix" | "checkout") => {
     setBusy(method);
     start(async () => {
       const res = await run(target, method);
-      setBusy(null);
       if (!res.ok) {
+        setBusy(null);
         toast.error(res.error);
         return;
       }
       if (method === "checkout") {
         if (res.charge.checkoutUrl) window.location.href = res.charge.checkoutUrl;
-        else toast.error("Não foi possível abrir o pagamento com cartão.");
+        else {
+          setBusy(null);
+          toast.error("Não foi possível abrir o pagamento com cartão ou boleto.");
+        }
         return;
       }
+      setBusy(null);
+      setChoosing(false);
       setCharge(res.charge);
     });
   };
 
   return (
     <>
-      <div className={cn("grid gap-2", card && !stacked && "sm:grid-cols-2", className)}>
-        <Button onClick={() => go("pix")} disabled={pending} className="bg-[#00a868] shadow-none hover:bg-[#008f58]">
-          {busy === "pix" ? <Loader2 className="size-4 animate-spin" /> : <QrCode className="size-4" />} Pagar assinatura
-        </Button>
-        {card && (
-          <Button variant="secondary" onClick={() => go("checkout")} disabled={pending}>
-            {busy === "checkout" ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />} Cartão ou boleto
-          </Button>
-        )}
-      </div>
+      <Button onClick={() => setChoosing(true)} className={cn("bg-[#00a868] shadow-none hover:bg-[#008f58]", className)}>
+        <QrCode className="size-4" /> Pagar assinatura
+      </Button>
+      <Modal open={choosing} onClose={() => !pending && setChoosing(false)} title="Como você quer pagar?" size="max-w-md">
+        <p className="-mt-1 mb-4 text-sm text-muted">{title} · <b className="text-ink">{brl(amountCents)}</b></p>
+        <div className="space-y-3">
+          <Option onClick={() => go("pix")} disabled={pending} busy={busy === "pix"} icon={<QrCode className="size-5" />} tone="bg-[#e7f8ee] text-[#128c4a]" title="Pix" text="QR Code na tela. Liberação na hora." />
+          <Option onClick={() => go("checkout")} disabled={pending} busy={busy === "checkout"} icon={<CreditCard className="size-5" />} tone="bg-brand-50 text-brand-600" title="Cartão de crédito ou boleto" text="Abre o pagamento seguro do Mercado Pago." />
+        </div>
+      </Modal>
       <PixModal charge={charge} title={title} onClose={() => setCharge(null)} />
     </>
+  );
+}
+
+function Option({ onClick, disabled, busy, icon, tone, title, text }: { onClick: () => void; disabled: boolean; busy: boolean; icon: React.ReactNode; tone: string; title: string; text: string }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="group flex w-full items-center gap-4 rounded-2xl border border-line p-4 text-left transition hover:border-brand-500 hover:bg-brand-50/50 disabled:opacity-60">
+      <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", tone)}>{busy ? <Loader2 className="size-5 animate-spin" /> : icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-ink">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
+    </button>
   );
 }
 

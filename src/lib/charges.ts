@@ -58,6 +58,7 @@ async function createGatewayCharge(opts: {
     const [c] = await db.update(mpCharges).set({ mpPreferenceId: pref.id, checkoutUrl: pref.init_point }).where(eq(mpCharges.id, opts.charge.id)).returning();
     return { ok: true, charge: view(c!) };
   } catch (e) {
+    console.error("Mercado Pago: falha ao criar cobrança", e);
     await db.update(mpCharges).set({ status: "error" }).where(eq(mpCharges.id, opts.charge.id));
     return { ok: false, error: friendly(e) };
   }
