@@ -45,7 +45,7 @@ export function PayButtons({ target, amountCents, title, card = true, className,
     <>
       <div className={cn("grid gap-2", card && !stacked && "sm:grid-cols-2", className)}>
         <Button onClick={() => go("pix")} disabled={pending} className="bg-[#00a868] shadow-none hover:bg-[#008f58]">
-          {busy === "pix" ? <Loader2 className="size-4 animate-spin" /> : <QrCode className="size-4" />} Pagar {brl(amountCents)} com Pix
+          {busy === "pix" ? <Loader2 className="size-4 animate-spin" /> : <QrCode className="size-4" />} {target.kind === "subscription" ? "Pagar assinatura" : `Pagar ${brl(amountCents)} com Pix`}
         </Button>
         {card && (
           <Button variant="secondary" onClick={() => go("checkout")} disabled={pending}>
