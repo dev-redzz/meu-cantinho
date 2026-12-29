@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
 import { and, asc, eq } from "drizzle-orm";
 import { ExternalLink, Power, Trash2 } from "lucide-react";
 import { db } from "@/db";
@@ -29,6 +30,8 @@ export default async function EditSpace({ params, searchParams }: { params: Prom
     db.select({ id: spaceImages.id }).from(spaceImages).where(eq(spaceImages.spaceId, id)).orderBy(asc(spaceImages.position)),
     db.select().from(priceRules).where(eq(priceRules.spaceId, id)).orderBy(asc(priceRules.createdAt)),
   ]);
+  const shareUrl = `${appUrl()}/espacos/${space.slug}`;
+  const qr = await QRCode.toDataURL(shareUrl, { width: 1024, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b1f4d", light: "#ffffff" } });
   const toggle = toggleSpaceStatusAction.bind(null, id);
   const del = deleteSpaceAction.bind(null, id);
 
@@ -75,7 +78,7 @@ export default async function EditSpace({ params, searchParams }: { params: Prom
           </div>
         </Card>
         <div className="space-y-6">
-          <ShareLinkCard url={`${appUrl()}/espacos/${space.slug}`} name={space.name} active={space.status === "active"} />
+          <ShareLinkCard url={shareUrl} name={space.name} active={space.status === "active"} qr={qr} />
           <Card className="scroll-mt-24 pb-5" id="fotos">
             <CardHeader title="Fotos" description="A primeira foto é a capa no catálogo." />
             <div className="px-5 pt-5"><PhotosManager spaceId={id} photos={photos} /></div>

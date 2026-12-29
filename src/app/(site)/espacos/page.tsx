@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterDateField } from "@/components/public/date-field";
 import { SearchX, SlidersHorizontal } from "lucide-react";
 import { SpaceCard } from "@/components/public/space-card";
 import { buttonClass } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
             </div>
             <div>
               <label htmlFor="data" className="label">Data livre</label>
-              <input id="data" type="date" name="data" defaultValue={f.data} className="input" />
+              <FilterDateField id="data" name="data" defaultValue={f.data} />
             </div>
             <div>
               <label htmlFor="pessoas" className="label">Pessoas</label>

@@ -53,3 +53,29 @@ export function SearchDateField({ name, defaultValue, className }: { name: strin
     </div>
   );
 }
+
+/** Campo de data no estilo dos inputs, em português, com o bloco todo clicável. */
+export function FilterDateField({ id, name, defaultValue, placeholder = "Qualquer data" }: { id: string; name: string; defaultValue?: string; placeholder?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [value, setValue] = useState(defaultValue ?? "");
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        id={id}
+        onClick={() => openPicker(ref.current)}
+        className="input flex w-full items-center justify-between gap-2 text-left"
+      >
+        <span className={cn(value ? "text-ink" : "text-muted/80")}>{value ? fmt(value) : placeholder}</span>
+        <CalendarDays className="size-4 shrink-0 text-muted" />
+      </button>
+      {value && (
+        <button type="button" onClick={() => setValue("")} aria-label="Limpar data" className="absolute top-1/2 right-9 -translate-y-1/2 rounded px-1.5 text-xs font-medium text-muted hover:text-ink">
+          Limpar
+        </button>
+      )}
+      <input ref={ref} type="date" name={name} value={value} min={today} onChange={(e) => setValue(e.target.value)} tabIndex={-1} aria-hidden className="pointer-events-none absolute inset-0 opacity-0" />
+    </div>
+  );
+}

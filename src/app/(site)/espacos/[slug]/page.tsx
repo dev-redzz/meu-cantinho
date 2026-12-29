@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShareButton } from "@/components/spaces/share-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, asc, eq } from "drizzle-orm";
@@ -71,7 +72,10 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
         <Link href={`/espacos?cidade=${encodeURIComponent(s.city)}`} className="hover:text-ink">{s.city}</Link><ChevronRight className="size-3.5" />
         <span className="text-ink">{s.name}</span>
       </nav>
-      <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-navy-900 sm:text-4xl">{s.name}</h1>
+      <div className="mt-3 flex items-start justify-between gap-4">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-navy-900 sm:text-4xl">{s.name}</h1>
+        <ShareButton title={s.name} />
+      </div>
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
         <span className="flex items-center gap-1"><MapPin className="size-4" /> {s.city}-{s.state}</span>
         <span>{s.category}</span>

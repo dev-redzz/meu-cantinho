@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Copy, ExternalLink, Link2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Link2, QrCode, Share2 } from "lucide-react";
 import { WhatsappIcon } from "@/components/ui/whatsapp-menu";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,7 @@ async function copy(text: string) {
   }
 }
 
-export function ShareLinkCard({ url, name, active }: { url: string; name: string; active: boolean }) {
+export function ShareLinkCard({ url, name, active, qr }: { url: string; name: string; active: boolean; qr?: string }) {
   const [done, setDone] = useState(false);
   const wa = `https://wa.me/?text=${encodeURIComponent(`Conheça ${name}: ${url}`)}`;
   const onCopy = async () => {
@@ -34,7 +34,7 @@ export function ShareLinkCard({ url, name, active }: { url: string; name: string
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><Link2 className="size-5" /></span>
         <div className="min-w-0">
           <h2 className="text-[17px] font-semibold text-ink">Link do anúncio</h2>
-          <p className="text-sm text-muted">Mande para clientes, coloque na bio do Instagram ou no status. Quem abrir vê as fotos, o preço e já pode pedir a reserva.</p>
+          <p className="text-sm text-muted">Mande para clientes, coloque na bio do Instagram ou imprima o QR Code e deixe na portaria. Quem abrir vê as fotos, o preço e já pode pedir a reserva.</p>
         </div>
       </div>
       {active ? (
@@ -52,6 +52,11 @@ export function ShareLinkCard({ url, name, active }: { url: string; name: string
             <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-medium text-ink hover:bg-canvas">
               <ExternalLink className="size-4" /> Abrir anúncio
             </a>
+            {qr && (
+              <a href={qr} download={`QR Code - ${name.replace(/[^\p{L}\p{N} _-]/gu, "")}.png`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-medium text-ink hover:bg-canvas">
+                <QrCode className="size-4" /> Baixar QR Code
+              </a>
+            )}
           </div>
         </>
       ) : (
@@ -75,6 +80,27 @@ export function CopyLinkButton({ url }: { url: string }) {
       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[13px] font-medium text-ink transition hover:bg-canvas"
     >
       {done ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />} {done ? "Copiado" : "Copiar link"}
+    </button>
+  );
+}
+
+export function ShareButton({ title }: { title: string }) {
+  const onShare = async () => {
+    const url = window.location.href.split("?")[0];
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: `Olha esse espaço: ${title}`, url });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    await copy(url);
+    toast.success("Link copiado. Agora é só colar onde quiser.");
+  };
+  return (
+    <button type="button" onClick={onShare} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-canvas">
+      <Share2 className="size-4" /> Compartilhar
     </button>
   );
 }
