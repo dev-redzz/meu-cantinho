@@ -1,0 +1,48 @@
+import "server-only";
+import { and, asc, desc, eq, gte, ilike, lte, sql, type SQL } from "drizzle-orm";
+import { db } from "@/db";
+import { spaces, tenants } from "@/db/schema";
+import { spacesBusyOnDaySql } from "./availability";
+
+export const coverSql = sql<string | null>`(SELECT id FROM space_images WHERE space_id = "spaces"."id" ORDER BY position LIMIT 1)`;
+
+export const publicSpaceFields = {
+  slug: spaces.slug, name: spaces.name, category: spaces.category, city: spaces.city, state: spaces.state,
+  capacity: spaces.capacity, basePriceCents: spaces.basePriceCents, priceKind: spaces.priceKind, cover: coverSql,
+};
+
+export function visibleSpaceConds(): SQL[] {
+  return [eq(spaces.status, "active"), eq(tenants.status, "active")];
+}
+
+export type CatalogFilters = { cidade?: string; categoria?: string; min?: string; max?: string; pessoas?: string; data?: string; ordem?: string; pagina?: string };
+
+export async function searchSpaces(f: CatalogFilters, pageSize = 24) {
+  const conds = visibleSpaceConds();
+  if (f.cidade) conds.push(ilike(spaces.city, `%${f.cidade.split("-")[0]!.trim()}%`));
+  if (f.categoria) conds.push(eq(spaces.category, f.categoria));
+  const min = Number(f.min), max = Number(f.max), ppl = Number(f.pessoas);
+  if (min > 0) conds.push(gte(spaces.basePriceCents, Math.round(min * 100)));
+  if (max > 0) conds.push(lte(spaces.basePriceCents, Math.round(max * 100)));
+  if (ppl > 0) conds.push(gte(spaces.capacity, Math.floor(ppl)));
+  if (f.data && /^\d{4}-\d{2}-\d{2}$/.test(f.data)) conds.push(sql`NOT ${spacesBusyOnDaySql(f.data)}`);
+  const page = Math.max(1, Number(f.pagina) || 1);
+  const order = f.ordem === "menor" ? asc(spaces.basePriceCents) : f.ordem === "maior" ? desc(spaces.basePriceCents) : desc(spaces.createdAt);
+  const where = and(...conds);
+  const [rows, [{ total }]] = await Promise.all([
+    db.select(publicSpaceFields).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(where).orderBy(order).limit(pageSize).offset((page - 1) * pageSize),
+    db.select({ total: sql<number>`count(*)::int` }).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(where),
+  ]);
+  return { rows, total, page, pages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+export async function publicCities() {
+  const r = await db
+    .selectDistinct({ city: spaces.city, state: spaces.state })
+    .from(spaces)
+    .innerJoin(tenants, eq(tenants.id, spaces.tenantId))
+    .where(and(...visibleSpaceConds()))
+    .orderBy(asc(spaces.city))
+    .limit(200);
+  return r;
+}

@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/outfit";
+
+@theme {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit Variable", "Figtree Variable", ui-sans-serif, sans-serif;
+
+  --color-navy-950: #06143f;
+  --color-navy-900: #0a1f5c;
+  --color-navy-800: #12307e;
+  --color-navy-700: #1b3f9c;
+
+  --color-brand-50: #eef5ff;
+  --color-brand-100: #dbe9ff;
+  --color-brand-200: #b9d4ff;
+  --color-brand-400: #4d8fff;
+  --color-brand-500: #1a6dff;
+  --color-brand-600: #0b5fe8;
+  --color-brand-700: #0a4fc2;
+
+  --color-ink: #0e1a3a;
+  --color-muted: #5f6c86;
+  --color-line: #e5eaf2;
+  --color-canvas: #f6f8fc;
+
+  --color-ok: #15803d;
+  --color-ok-bg: #e8f6ed;
+  --color-warn: #a35f00;
+  --color-warn-bg: #fff4d6;
+  --color-bad: #c62f35;
+  --color-bad-bg: #fdecec;
+
+  --shadow-soft: 0 1px 2px rgb(14 26 58 / 0.04), 0 4px 16px -6px rgb(14 26 58 / 0.08);
+  --shadow-lift: 0 18px 40px -18px rgb(10 31 92 / 0.35);
+}
+
+@layer base {
+  html { color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+  body { background: #fff; }
+  ::selection { background: var(--color-brand-100); }
+  :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; border-radius: 8px; }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
+}
+
+@layer components {
+  .input {
+    @apply h-11 w-full rounded-lg border border-line bg-white px-3.5 text-[15px] text-ink placeholder:text-muted/70 transition outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:bg-canvas;
+  }
+  .input-error { @apply border-bad focus:border-bad focus:ring-bad-bg; }
+  textarea.input { @apply h-auto min-h-24 py-2.5 leading-relaxed; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  .card { @apply rounded-xl border border-line bg-white shadow-soft; }
+  .table-base { @apply w-full text-left text-sm; }
+  .table-base thead th { @apply bg-canvas px-4 py-2.5 text-[13px] font-medium text-muted first:rounded-l-lg last:rounded-r-lg; }
+  .table-base tbody td { @apply border-b border-line px-4 py-3 align-middle; }
+  .table-base tbody tr:last-child td { @apply border-b-0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+}
