@@ -56,7 +56,7 @@ export default async function CustomerHome() {
             <Search className="size-4" /> Explorar espaços
           </Link>
         </div>
-        <div className="relative mt-8 grid gap-3 sm:grid-cols-3">
+        <div className="relative mt-8 grid grid-cols-3 gap-2 sm:gap-3">
           <Stat icon={CalendarCheck} label="Reservas ativas" value={String(active.length)} />
           <Stat icon={CalendarDays} label="Próxima entrada" value={next ? fmtDate(next.startAt, { day: "2-digit", month: "short" }) : "—"} />
           <Stat icon={Wallet} label="Total já pago" value={brl(totalPaid)} />
@@ -67,7 +67,7 @@ export default async function CustomerHome() {
         <Card className="mt-6"><EmptyState icon={Home} title="Você ainda não tem reservas" description="Encontre uma chácara, sítio ou salão e solicite sua data em poucos cliques." action={<Link href="/espacos" className={buttonClass({})}>Ver espaços</Link>} /></Card>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.55fr_1fr]">
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             {next ? (
               <Card className="overflow-hidden">
                 <div className="relative aspect-[16/7] bg-canvas">
@@ -133,7 +133,7 @@ export default async function CustomerHome() {
             </Card>
           </div>
 
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             {next && canPay && next.mpEnabled && (
               <Card className="p-5">
                 <h2 className="text-lg font-semibold">{next.paid < next.deposit ? "Pague o sinal" : "Quite o saldo"}</h2>
@@ -195,11 +195,11 @@ export default async function CustomerHome() {
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Wallet; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-sm">
-      <span className="grid size-10 place-items-center rounded-xl bg-white/15"><Icon className="size-5" /></span>
-      <span>
-        <span className="block text-xs text-white/70">{label}</span>
-        <span className="block text-lg font-semibold tabular-nums">{value}</span>
+    <div className="flex flex-col gap-2 rounded-2xl bg-white/10 px-3 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:gap-3 sm:px-4">
+      <span className="grid size-9 place-items-center rounded-xl bg-white/15 sm:size-10"><Icon className="size-4.5 sm:size-5" /></span>
+      <span className="min-w-0">
+        <span className="block text-[11px] text-white/70 sm:text-xs">{label}</span>
+        <span className="block truncate text-sm font-semibold tabular-nums sm:text-lg">{value}</span>
       </span>
     </div>
   );

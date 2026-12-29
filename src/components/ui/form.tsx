@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useActionState, useContext, useEffect, useRef } from "react";
+import { createContext, useActionState, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/actions";
 import { cn } from "@/lib/utils";
@@ -89,7 +89,31 @@ export function Field({ label, name, hint, children, className, aside }: {
   );
 }
 
-export function Input({ className, onClick, ...p }: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  if (props.type === "password") return <PasswordInput {...props} />;
+  return <BaseInput {...props} />;
+}
+
+function PasswordInput({ className, ...p }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <BaseInput {...p} type={show ? "text" : "password"} className={cn("pr-11", className)} />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted transition hover:bg-canvas hover:text-ink"
+        aria-label={show ? "Esconder senha" : "Mostrar senha"}
+        aria-pressed={show}
+        tabIndex={-1}
+      >
+        {show ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
+      </button>
+    </div>
+  );
+}
+
+function BaseInput({ className, onClick, ...p }: React.InputHTMLAttributes<HTMLInputElement>) {
   const picker = p.type === "date" || p.type === "time";
   return (
     <input

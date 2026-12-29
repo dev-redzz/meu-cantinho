@@ -32,42 +32,46 @@ export default async function HomePage() {
   return (
     <>
       {/* Destaque */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50 via-white to-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-10 pb-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-14 lg:pb-16">
+      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50/80 via-white to-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-16 lg:pb-20">
           <div className="relative z-10">
-            <h1 className="font-display text-[40px] leading-[1.04] font-bold tracking-tight text-navy-900 sm:text-[54px] xl:text-[60px]">
-              Encontre o espaço perfeito <span className="text-brand-600">para o seu momento!</span>
+            <h1 className="font-display text-[42px] leading-[1.02] font-bold tracking-tight text-navy-900 sm:text-6xl lg:text-[64px]">
+              Encontre o espaço perfeito
+              <span className="block text-brand-600">para o seu momento!</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">Chácaras, sítios, salões e casas de temporada em um só lugar. Veja fotos, preços e datas livres e peça sua reserva direto ao proprietário.</p>
-                        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-              <span className="flex items-center gap-1.5"><Send className="size-4 text-brand-600" /> Pedido sem compromisso</span>
-              <span className="flex items-center gap-1.5"><MessageCircle className="size-4 text-brand-600" /> Fale direto com o proprietário</span>
-              <span className="flex items-center gap-1.5"><FileSignature className="size-4 text-brand-600" /> Contrato e comprovantes</span>
-            </div>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">Chácaras, sítios, salões e muito mais, em um só lugar. Peça sua reserva direto ao proprietário, de forma rápida e organizada.</p>
+            <SearchBar cities={cities} className="mt-8 lg:mr-[-150px]" />
           </div>
-          <div className="relative mx-auto w-full max-w-[560px]">
-            <svg aria-hidden viewBox="0 0 600 220" className="absolute -bottom-14 -left-10 w-[115%]" fill="none">
-              <path d="M10 40 C 60 210 360 230 590 90" stroke="#0b5fe8" strokeWidth="14" strokeLinecap="round" />
-            </svg>
-            <div className="relative aspect-[4/3.4] overflow-hidden rounded-[32px] shadow-lift">
-              <Image src="/img/hero.jpg" alt="Chácara com casa de telhado colonial, coqueiros e piscina" fill priority sizes="(min-width:1024px) 560px, 100vw" className="object-cover" />
+          <div className="relative h-[300px] sm:h-[400px] lg:h-[480px]">
+            <div className="absolute inset-y-0 left-0 right-[-50vw] overflow-hidden rounded-l-[260px] sm:rounded-l-[320px]">
+              <Image src="/img/hero.jpg" alt="Chácara com piscina e área gourmet" fill priority sizes="60vw" className="object-cover object-center" />
             </div>
-            <div className="absolute -bottom-5 left-6 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-lift">
-              <span className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white"><CalendarCheck className="size-5" /></span>
-              <span>
-                <span className="block text-sm font-semibold text-ink">Calendário sempre atualizado</span>
-                <span className="block text-xs text-muted">Veja as datas livres antes de pedir</span>
-              </span>
-            </div>
+            <div aria-hidden className="pointer-events-none absolute top-[-6%] bottom-[-6%] left-[-18px] w-[640px] rounded-l-[340px] border-y-0 border-r-0 border-l-[12px] border-solid border-brand-600" />
           </div>
-        </div>
-        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-4 sm:px-6">
-          <SearchBar cities={cities} />
         </div>
       </section>
 
+      <section className="border-y border-line bg-canvas/70">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-y-4 px-4 py-5 sm:px-6 lg:grid-cols-4">
+          {[
+            [Send, "Pedido sem compromisso"],
+            [MessageCircle, "Contato direto com o proprietário"],
+            [FileSignature, "Contrato e comprovantes"],
+            [Wallet, "Pagamento combinado com quem aluga"],
+          ].map(([Icon, label], i) => {
+            const I = Icon as typeof Send;
+            return (
+              <div key={i} className="flex items-center justify-center gap-2.5 text-[15px] text-ink lg:border-r lg:border-line lg:last:border-0">
+                <I className="size-5 text-brand-600" /> {label as string}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+
       {/* Categorias */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {CATS.map((c) => (
             <Link key={c.label} href={`/espacos?categoria=${encodeURIComponent(c.label)}`} className="group flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-3 py-5 text-center transition hover:border-brand-200 hover:bg-brand-50">
@@ -131,10 +135,6 @@ export default async function HomePage() {
       {/* Para proprietários */}
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
         <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-600 to-navy-900 px-6 py-10 text-white sm:px-12 sm:py-12">
-          <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -top-24 -right-24 size-[420px] text-white/[0.07]" fill="none">
-            <path d="M40 210 L200 80 L360 210" stroke="currentColor" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M90 200 V340 M310 200 V340" stroke="currentColor" strokeWidth="34" strokeLinecap="round" />
-          </svg>
           <div className="relative grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
             <div>
               <h2 className="font-display text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Tem um espaço para alugar?</h2>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, PlusCircle, User, X } from "lucide-react";
+import { Menu, User, UserPlus, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,7 +38,7 @@ export function SiteHeader({ account }: { account: { href: string; label: string
           ) : (
             <>
               <Link href="/entrar" className={buttonClass({ variant: "outline", className: "rounded-full px-5" })}><User className="size-4" /> Entrar</Link>
-              <Link href="/cadastro" className={buttonClass({ className: "rounded-full px-5" })}><PlusCircle className="size-4" /> Cadastrar seu espaço</Link>
+              <Link href="/criar-conta" className={buttonClass({ className: "rounded-full px-5" })}><UserPlus className="size-4" /> Criar conta</Link>
             </>
           )}
         </div>
@@ -57,7 +57,7 @@ export function SiteHeader({ account }: { account: { href: string; label: string
             ) : (
               <>
                 <Link href="/entrar" className={buttonClass({ variant: "outline" })}>Entrar</Link>
-                <Link href="/cadastro" className={buttonClass({})}>Cadastrar seu espaço</Link>
+                <Link href="/criar-conta" className={buttonClass({})}>Criar conta</Link>
               </>
             )}
           </div>

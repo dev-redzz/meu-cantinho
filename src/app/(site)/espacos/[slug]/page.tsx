@@ -146,7 +146,7 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
           </section>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:h-fit">
+        <aside id="reservar" className="scroll-mt-24 lg:sticky lg:top-24 lg:h-fit">
           <BookingWidget
             space={{ id: s.id, capacity: s.capacity, basePriceCents: s.basePriceCents, priceKind: s.priceKind, depositPercent: s.depositPercent, checkInTime: s.checkInTime, checkOutTime: s.checkOutTime }}
             options={rules.map((r) => ({ id: r.id, label: r.label, kind: r.kind, priceCents: r.priceCents }))}
@@ -157,6 +157,11 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
           />
         </aside>
       </div>
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <p className="text-lg font-semibold">{brl(s.basePriceCents)} <span className="text-sm font-normal text-muted">/ {PRICE_KIND_LABEL[s.priceKind]}</span></p>
+        <a href="#reservar" className="inline-flex h-11 items-center rounded-xl bg-brand-600 px-6 font-semibold text-white">Reservar</a>
+      </div>
+      <div className="h-16 lg:hidden" />
     </div>
   );
 }

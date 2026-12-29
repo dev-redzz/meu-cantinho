@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Lock, Mail } from "lucide-react";
-import { ActionForm, Field, Checkbox, SubmitButton } from "@/components/ui/form";
+import { ActionForm, Field, Checkbox, Input, SubmitButton } from "@/components/ui/form";
 import { loginAction } from "@/app/(auth)/actions";
 import { cn } from "@/lib/utils";
 import { GoogleButton } from "./google-button";
@@ -39,21 +39,18 @@ export function LoginForm({ initialTab, next, google, notice }: { initialTab: "p
             <input id="login" name="login" autoComplete="username" required className="input pl-10" placeholder="Digite seu e-mail ou documento" />
           </div>
         </Field>
-        <Field
-          label="Senha"
-          name="password"
-          aside={
-            <Link href="/esqueci-senha" className="mb-1.5 text-sm font-medium text-brand-600 hover:text-brand-700">
-              Esqueceu a senha?
-            </Link>
-          }
-        >
+        <Field label="Senha" name="password">
           <div className="relative">
-            <Lock className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted" />
-            <input id="password" name="password" type="password" autoComplete="current-password" required className="input pl-10" placeholder="Sua senha" />
+            <Lock className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4.5 -translate-y-1/2 text-muted" />
+            <Input id="password" name="password" type="password" autoComplete="current-password" required className="pl-10" placeholder="Sua senha" />
           </div>
         </Field>
-        <Checkbox name="remember" label="Lembrar-me neste dispositivo" defaultChecked />
+        <div className="flex items-center justify-between gap-3">
+          <Checkbox name="remember" label="Lembrar-me" defaultChecked />
+          <Link href="/esqueci-senha" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+            Esqueceu a senha?
+          </Link>
+        </div>
         <SubmitButton size="lg" className="w-full" pendingText="Entrando...">
           Entrar
         </SubmitButton>
@@ -68,7 +65,7 @@ export function LoginForm({ initialTab, next, google, notice }: { initialTab: "p
             Cadastre seu espaço
           </Link>
         ) : (
-          <Link href={`/criar-conta${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-brand-600 hover:text-brand-700">
+          <Link href={`/criar-conta?tipo=cliente${next ? `&next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-brand-600 hover:text-brand-700">
             Crie sua conta de cliente
           </Link>
         )}

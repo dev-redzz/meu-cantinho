@@ -79,8 +79,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {finance && <StatCard label="Faturamento do mês" value={brl(totals.received)} icon={TrendingUp} hint={`Previsto: ${brl(totals.expected)}`} />}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {finance && <StatCard label="Faturamento do mês" value={brl(totals.received)} icon={TrendingUp} hint={`Reservado para o mês: ${brl(totals.expected)}`} />}
         <StatCard label="Reservas confirmadas" value={byStatus.confirmed ?? 0} icon={CalendarCheck} hint={`${monthCount} reserva(s) no mês`} />
         <StatCard label="Reservas pendentes" value={pendingAll} icon={Clock} hint={pendingAll ? <Link href="/painel/reservas?view=lista&status=requested" className="text-brand-600">Responder solicitações</Link> : "Nada aguardando você"} iconClass="text-warn" />
         <StatCard label="Taxa de ocupação" value={`${avgOcc}%`} icon={Percent} hint={`Média de ${occupancy.length} espaço(s) em ${MONTHS[month - 1]?.toLowerCase()}`} />
@@ -125,7 +125,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {upcoming.length === 0 ? (
             <EmptyState icon={CalendarCheck} title="Nenhuma reserva futura" description="Quando chegarem pedidos pelo site ou você registrar reservas, elas aparecem aqui." />
           ) : (
-            <table className="table-base min-w-[720px]">
+            <>
+            <ul className="divide-y divide-line px-3 md:hidden">
+              {upcoming.map((u) => (
+                <li key={u.id}>
+                  <Link href={`/painel/reservas/${u.id}`} className="flex items-center gap-3 py-3">
+                    <span className="relative h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-canvas">{u.cover && <Image src={`/api/img/${u.cover}`} alt="" fill sizes="56px" className="object-cover" unoptimized />}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{u.space}</span>
+                      <span className="block truncate text-sm text-muted">{u.customer} · {fmtDate(u.startAt, { day: "2-digit", month: "short" })}</span>
+                    </span>
+                    <span className="text-right"><span className="block text-sm font-semibold">{brl(u.total)}</span><StatusBadge status={u.status} /></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <table className="table-base hidden min-w-[720px] md:table">
               <thead><tr><th>Espaço</th><th>Cliente</th><th>Período</th><th className="text-right">Valor total</th><th>Status</th><th className="text-right">Ações</th></tr></thead>
               <tbody>
                 {upcoming.map((u) => (
@@ -145,6 +160,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 ))}
               </tbody>
             </table>
+            </>
           )}
         </div>
       </Card>
