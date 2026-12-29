@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, Minus, Plus, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, Lock, Minus, Plus, ShieldCheck, UserRound } from "lucide-react";
 import { ActionForm, Field, Input, Select, Textarea, Checkbox, SubmitButton } from "@/components/ui/form";
 import { openPicker } from "./date-field";
 import { requestReservationAction } from "@/app/(site)/espacos/[slug]/actions";
@@ -207,13 +207,19 @@ export function AvailabilityCalendar({ busy, today }: { busy: string[]; today: s
                     <span key={iso} className="flex justify-center">
                       <span
                         className={cn(
-                          "grid size-9 place-items-center rounded-full text-sm",
-                          past ? "text-muted/35" : isBusy ? "text-muted/50 line-through decoration-muted/50" : "font-medium text-ink",
+                          "relative grid size-9 place-items-center rounded-full text-sm",
+                          past ? "text-muted/35" : isBusy ? "bg-[#fdecea] font-medium text-[#b42318] line-through decoration-[#b42318]/40" : "font-medium text-ink",
                           isToday && "ring-1 ring-navy-900",
                         )}
-                        title={isBusy ? "Indisponível" : past ? undefined : "Disponível"}
+                        title={past ? undefined : isBusy ? "Já reservado" : "Disponível"}
+                        aria-label={past ? undefined : `${i + 1} de ${names[mo]}: ${isBusy ? "já reservado" : "disponível"}`}
                       >
                         {i + 1}
+                        {isBusy && !past && (
+                          <span aria-hidden className="absolute -top-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-[#d92d20] text-white ring-2 ring-white">
+                            <Lock className="size-2.5" strokeWidth={3} />
+                          </span>
+                        )}
                       </span>
                     </span>
                   );
@@ -223,9 +229,15 @@ export function AvailabilityCalendar({ busy, today }: { busy: string[]; today: s
           );
         })}
       </div>
-      <div className="mt-4 flex gap-5 border-t border-line pt-3 text-xs text-muted">
+      <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-line pt-3 text-xs text-muted">
         <span className="flex items-center gap-1.5"><span className="font-medium text-ink">12</span> Disponível</span>
-        <span className="flex items-center gap-1.5"><span className="line-through">12</span> Ocupado</span>
+        <span className="flex items-center gap-1.5">
+          <span className="relative grid size-6 place-items-center rounded-full bg-[#fdecea] text-[11px] font-medium text-[#b42318] line-through">
+            12
+            <span aria-hidden className="absolute -top-1 -right-1 grid size-3.5 place-items-center rounded-full bg-[#d92d20] text-white ring-2 ring-white"><Lock className="size-2" strokeWidth={3} /></span>
+          </span>
+          Já reservado
+        </span>
         <span className="flex items-center gap-1.5"><span className="grid size-5 place-items-center rounded-full ring-1 ring-navy-900 text-[10px] text-ink">h</span> Hoje</span>
       </div>
     </div>
