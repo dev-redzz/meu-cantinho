@@ -134,3 +134,11 @@ export function whatsappHref(phone: string | null | undefined, text?: string) {
   const n = p.length <= 11 ? `55${p}` : p;
   return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
+
+export function fmtPhone(phone: string | null | undefined) {
+  let p = onlyDigits(phone);
+  if (p.length > 11 && p.startsWith("55")) p = p.slice(2);
+  if (p.length === 11) return `(${p.slice(0, 2)}) ${p.slice(2, 7)}-${p.slice(7)}`;
+  if (p.length === 10) return `(${p.slice(0, 2)}) ${p.slice(2, 6)}-${p.slice(6)}`;
+  return phone ?? "";
+}

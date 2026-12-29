@@ -15,12 +15,10 @@ const businessSchema = z.object({
   document: z.string().optional().transform((v) => onlyDigits(v)).refine((v) => v === "" || v.length === 11 || v.length === 14, "CPF (11) ou CNPJ (14 dígitos)."),
   email: z.string().trim().toLowerCase().email("E-mail inválido."),
   phone: optionalPhone,
-  whatsapp: optionalPhone,
   address: optionalText(200),
   city: z.string().trim().min(2, "Informe a cidade.").max(80),
   state: z.enum(UFS as [string, ...string[]], { message: "Selecione o estado." }),
   about: optionalText(2000),
-  pixKey: optionalText(120),
 });
 
 export async function saveBusinessAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -28,7 +26,7 @@ export async function saveBusinessAction(_: ActionState, fd: FormData): Promise<
   const parsed = businessSchema.safeParse(formObject(fd));
   if (!parsed.success) return zodErrors(parsed.error);
   const d = parsed.data;
-  await db.update(tenants).set({ ...d, document: d.document || null, phone: d.phone || null, whatsapp: d.whatsapp || null }).where(eq(tenants.id, ctx.tenant.id));
+  await db.update(tenants).set({ ...d, document: d.document || null, phone: d.phone || null }).where(eq(tenants.id, ctx.tenant.id));
   return { ok: true, message: "Dados do negócio salvos." };
 }
 
@@ -57,4 +55,26 @@ export async function changeMyPasswordAction(_: ActionState, fd: FormData): Prom
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Sessão expirada." };
   return changePasswordAction(user.id, fd);
+}
+
+const pixSchema = z.object({ pixKey: optionalText(120) });
+
+export async function savePixKeyAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await requireTenant("configuracoes");
+  const parsed = pixSchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodErrors(parsed.error);
+  const pixKey = parsed.data.pixKey?.trim() || null;
+  await db.update(tenants).set({ pixKey }).where(eq(tenants.id, ctx.tenant.id));
+  return { ok: true, message: pixKey ? "Chave Pix salva." : "Chave Pix removida." };
+}
+
+const waSchema = z.object({ whatsapp: optionalPhone });
+
+export async function saveWhatsappAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await requireTenant("configuracoes");
+  const parsed = waSchema.safeParse(formObject(fd));
+  if (!parsed.success) return zodErrors(parsed.error);
+  const whatsapp = parsed.data.whatsapp || null;
+  await db.update(tenants).set({ whatsapp }).where(eq(tenants.id, ctx.tenant.id));
+  return { ok: true, message: whatsapp ? "WhatsApp salvo." : "WhatsApp removido." };
 }

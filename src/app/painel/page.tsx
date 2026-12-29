@@ -170,7 +170,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           { href: "/painel/reservas", icon: CalendarClock, label: "Abrir calendário", show: can(ctx, "reservas") },
           { href: "/painel/reservas?view=lista&status=requested", icon: Ban, label: "Responder solicitações", show: can(ctx, "reservas") },
           { href: "/painel/financeiro", icon: FileText, label: "Contratos e financeiro", show: finance },
-          { href: "/painel/configuracoes", icon: Home, label: "Dados do negócio e Pix", show: can(ctx, "configuracoes") },
+          { href: "/painel/configuracoes/integracoes", icon: Home, label: "Pagamentos e WhatsApp", show: can(ctx, "configuracoes") },
         ].filter((s) => s.show).map((s) => (
           <Link key={s.href} href={s.href} className="card flex items-center gap-3 p-4 text-sm font-medium transition hover:border-brand-200 hover:bg-brand-50/40">
             <s.icon className="size-5 text-brand-600" /> {s.label}

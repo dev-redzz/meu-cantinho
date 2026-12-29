@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ExternalLink } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { ActionForm, Field, Input, SubmitButton } from "@/components/ui/form";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { connectMercadoPagoAction, disconnectMercadoPagoAction } from "@/app/pagamento-actions";
@@ -30,11 +30,6 @@ export function MercadoPagoConnect({ label }: { label: string | null }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">Conecte sua conta para receber por Pix com QR Code e por cartão. O dinheiro cai direto na sua conta Mercado Pago e a reserva é confirmada sozinha.</p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-ink">
-        <li>Acesse <a href="https://www.mercadopago.com.br/developers/panel/app" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-600">Suas integrações <ExternalLink className="size-3" /></a> e crie uma aplicação.</li>
-        <li>Abra <b>Credenciais de produção</b> e copie o <b>Access Token</b> (começa com APP_USR-).</li>
-        <li>Cole abaixo e salve.</li>
-      </ol>
       <TokenForm />
     </div>
   );
