@@ -16,6 +16,7 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { ReceiptButton } from "@/components/customer/receipt-form";
 import { PixCopy } from "@/components/customer/pix-card";
 import { PayButtons } from "@/components/payments/pay-buttons";
+import { ReservationProgress } from "@/components/customer/progress";
 import { syncRecentPending } from "@/lib/charges";
 import { requestCancelAction } from "../../actions";
 import { brl, fmtDate, fmtDateTime, KIND_LABEL, METHOD_LABEL } from "@/lib/utils";
@@ -75,6 +76,7 @@ export default async function MyReservation({ params, searchParams }: { params: 
       )}
       {r.cancelRequested && open && <p className="mb-6 rounded-xl bg-warn-bg px-4 py-3 text-sm text-warn">Você pediu o cancelamento. Aguarde a resposta do proprietário.</p>}
 
+      <Card className="mb-6 px-5 py-5"><ReservationProgress status={r.status} paid={r.paid} deposit={r.deposit} /></Card>
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
           <Card className="p-5">
