@@ -51,7 +51,7 @@ Sem isso, os lembretes de "reserva próxima" também são gerados quando o propr
 | Variável | Para quê |
 |---|---|
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Botão "Continuar com Google". URI de redirecionamento: `{APP_URL}/api/auth/google/callback` |
-| `RESEND_API_KEY`, `MAIL_FROM` | Envio do e-mail de "Esqueci minha senha" (resend.com) |
+| `BREVO_API_KEY` (ou `RESEND_API_KEY`), `MAIL_FROM` | Envio do e-mail de "Esqueci minha senha". Brevo tem prioridade se as duas existirem. `MAIL_FROM` precisa ser um remetente verificado no provedor |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Número padrão da plataforma na WhatsApp Cloud API (Meta). Cada proprietário pode usar o próprio em Configurações |
 | `SUPPORT_EMAIL`, `SUPPORT_WHATSAPP` | Canais exibidos em /contato |
 
