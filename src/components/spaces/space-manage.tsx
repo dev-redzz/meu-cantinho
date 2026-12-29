@@ -25,14 +25,20 @@ export function PhotosManager({ spaceId, photos }: { spaceId: string; photos: { 
 
   const upload = () =>
     start(async () => {
-      const fd = new FormData();
-      files.forEach((f) => fd.append("photos", f));
-      const res = await uploadPhotosAction(spaceId, null, fd);
-      if (res?.ok) {
-        toast.success(res.message);
-        setFiles([]);
-        router.refresh();
-      } else toast.error(res?.error ?? "Falha no envio.");
+      let sent = 0;
+      for (const f of files) {
+        const fd = new FormData();
+        fd.append("photos", f);
+        const res = await uploadPhotosAction(spaceId, null, fd);
+        if (!res?.ok) {
+          toast.error(`${f.name}: ${res?.error ?? "falha no envio."}`);
+          break;
+        }
+        sent++;
+      }
+      if (sent) toast.success(sent === 1 ? "Foto enviada." : `${sent} fotos enviadas.`);
+      setFiles((list) => list.slice(sent));
+      router.refresh();
     });
 
   const act = (fn: () => Promise<{ ok?: boolean; message?: string; error?: string } | null>) =>
@@ -80,7 +86,7 @@ export function PhotosManager({ spaceId, photos }: { spaceId: string; photos: { 
         <Button variant="outline" size="sm" className="mt-2" onClick={() => inputRef.current?.click()}>
           <ImagePlus className="size-4" /> Escolher fotos
         </Button>
-        <p className="mt-2 text-xs text-muted">JPG, PNG ou WEBP, até 10 MB cada. Reduzimos o tamanho automaticamente.</p>
+        <p className="mt-2 text-xs text-muted">JPG, PNG ou WEBP, até 10 MB cada. Para ficar nítida, use fotos com pelo menos 1600 px de largura.</p>
         <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </div>
       {files.length > 0 && (

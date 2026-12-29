@@ -10,8 +10,12 @@ export async function processPhoto(file: File) {
   if (!file.type.startsWith("image/")) throw new Error("Envie apenas imagens (JPG, PNG ou WEBP).");
   const input = Buffer.from(await file.arrayBuffer());
   try {
-    const img = sharp(input, { failOn: "error" }).rotate().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true });
-    const { data, info } = await img.webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+    const meta = await sharp(input, { failOn: "error" }).metadata();
+    const MAX = 2560;
+    const big = Math.max(meta.width ?? 0, meta.height ?? 0) > MAX;
+    let img = sharp(input, { failOn: "error" }).rotate().resize({ width: MAX, height: MAX, fit: "inside", withoutEnlargement: true, kernel: "lanczos3" });
+    if (big) img = img.sharpen({ sigma: 0.6 });
+    const { data, info } = await img.webp({ quality: 90, smartSubsample: true, effort: 5 }).toBuffer({ resolveWithObject: true });
     return { data, mime: "image/webp", width: info.width, height: info.height };
   } catch {
     throw new Error("Não foi possível ler esta imagem. Tente outro arquivo.");
