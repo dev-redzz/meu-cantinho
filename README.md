@@ -56,13 +56,13 @@ Sem isso, os lembretes de "reserva próxima" também são gerados quando o propr
 | `BREVO_API_KEY` (ou `RESEND_API_KEY`), `MAIL_FROM` | Envio do e-mail de "Esqueci minha senha". Brevo tem prioridade se as duas existirem. `MAIL_FROM` precisa ser um remetente verificado no provedor |
 | `MP_ACCESS_TOKEN` | Access Token de produção do Mercado Pago **da plataforma**: recebe as mensalidades dos proprietários (Pix e cartão) |
 | `MP_WEBHOOK_SECRET` | Assinatura secreta dos webhooks do Mercado Pago (opcional, recomendado) |
-| `APP_SECRET` | Chave (16+ caracteres) que criptografa os tokens do Mercado Pago dos proprietários. Não troque depois de configurar |
+| `APP_SECRET` | Chave (16+ caracteres) usada para criptografia interna. Não troque depois de configurar |
 | `SUPPORT_EMAIL`, `SUPPORT_WHATSAPP` | Canais exibidos em /contato |
 
 ## Mercado Pago
 
 - **Mensalidades:** com `MP_ACCESS_TOKEN` configurado, o proprietário paga em **Assinatura** por Pix (QR Code) ou cartão/boleto. A rotina diária (`/api/cron/lembretes`) gera a cobrança do mês 5 dias antes do vencimento e marca em atraso quem não pagou.
-- **Reservas:** cada proprietário conecta a própria conta em **Configurações → Receber pelo Mercado Pago** (Access Token de produção, guardado criptografado). O cliente paga sinal ou saldo por Pix ou cartão e o dinheiro cai direto na conta do proprietário.
+- **Reservas:** não passam pelo Mercado Pago. Cada proprietário cadastra a chave Pix em **Configurações → Integrações → Chave Pix**; o cliente vê o QR Code com o valor, paga e envia o comprovante, e o proprietário aprova no painel.
 - **Confirmação automática:** o webhook `{APP_URL}/api/webhooks/mercadopago` recebe os avisos; o sistema sempre consulta o pagamento na API do Mercado Pago antes de aplicar (aviso falso não confirma nada). Se o webhook atrasar, a tela do QR Code também consulta o status sozinha.
 - No painel de desenvolvedor do Mercado Pago da plataforma, cadastre o webhook acima com o evento **Pagamentos**.
 

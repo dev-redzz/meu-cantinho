@@ -8,14 +8,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlay";
 import { PixCopy } from "@/components/customer/pix-card";
-import { payReservationAction, paySubscriptionAction, type PayResult } from "@/app/pagamento-actions";
+import { paySubscriptionAction, type PayResult } from "@/app/pagamento-actions";
 import type { ChargeView } from "@/lib/charges";
 import { brl, cn } from "@/lib/utils";
 
-type Target = { kind: "reservation"; reservationId: string; which: "sinal" | "restante" } | { kind: "subscription" };
+type Target = { kind: "subscription" };
 
 function run(t: Target, method: "pix" | "checkout"): Promise<PayResult> {
-  return t.kind === "reservation" ? payReservationAction(t.reservationId, t.which, method) : paySubscriptionAction(method);
+  void t;
+  return paySubscriptionAction(method);
 }
 
 export function PayButtons({ target, amountCents, title, card = true, className, stacked }: { target: Target; amountCents: number; title: string; card?: boolean; className?: string; stacked?: boolean }) {
@@ -45,7 +46,7 @@ export function PayButtons({ target, amountCents, title, card = true, className,
     <>
       <div className={cn("grid gap-2", card && !stacked && "sm:grid-cols-2", className)}>
         <Button onClick={() => go("pix")} disabled={pending} className="bg-[#00a868] shadow-none hover:bg-[#008f58]">
-          {busy === "pix" ? <Loader2 className="size-4 animate-spin" /> : <QrCode className="size-4" />} {target.kind === "subscription" ? "Pagar assinatura" : `Pagar ${brl(amountCents)} com Pix`}
+          {busy === "pix" ? <Loader2 className="size-4 animate-spin" /> : <QrCode className="size-4" />} Pagar assinatura
         </Button>
         {card && (
           <Button variant="secondary" onClick={() => go("checkout")} disabled={pending}>

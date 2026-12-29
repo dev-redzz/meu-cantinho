@@ -1,4 +1,4 @@
-import { CheckCircle2, Info } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { requireTenant } from "@/lib/auth";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -18,9 +18,7 @@ export default async function PixPage() {
         <Card className="pb-5">
           <CardHeader title="Receber pela sua chave Pix" description="Funciona com qualquer banco, sem cadastro extra." />
           <div className="space-y-4 px-5 pt-5">
-            {t.mpAccessToken ? (
-              <p className="flex gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-700"><Info className="mt-0.5 size-4 shrink-0" /> Seu Mercado Pago está conectado, então os clientes pagam por ele. A chave Pix fica de reserva e aparece nas mensagens de WhatsApp e no contrato.</p>
-            ) : t.pixKey ? (
+            {t.pixKey ? (
               <p className="flex gap-2 rounded-xl bg-ok-bg px-4 py-3 text-sm text-ok"><CheckCircle2 className="mt-0.5 size-4 shrink-0" /> Os clientes já veem o QR Code Pix na área deles.</p>
             ) : null}
             <PixKeyForm pixKey={t.pixKey} />
@@ -34,7 +32,6 @@ export default async function PixPage() {
             "O cliente paga no app do banco e envia o comprovante pelo site.",
             <>Você confere em <b>Reservas</b> e aprova com um clique. A reserva é confirmada e o pagamento entra no financeiro.</>,
           ]}
-          note="Quer confirmação automática, sem conferir comprovante? Conecte o Mercado Pago."
         />
       </div>
     </>

@@ -12,7 +12,7 @@ export default function HowItWorks() {
         <ol className="list-decimal space-y-2 pl-5">
           <li><b>Encontre o espaço.</b> Filtre por cidade, data livre, preço e número de pessoas. Veja fotos, comodidades, regras e o calendário de disponibilidade.</li>
           <li><b>Solicite a reserva.</b> Escolha as datas e envie o pedido. Você cria sua conta no mesmo passo e não paga nada nesse momento.</li>
-          <li><b>Aguarde a confirmação.</b> O proprietário aprova o pedido e informa o valor do sinal. Você paga direto a ele: por Pix ou cartão pelo Mercado Pago (com confirmação automática) ou pela chave Pix dele, enviando o comprovante na sua área do cliente.</li>
+          <li><b>Aguarde a confirmação.</b> O proprietário aprova o pedido e informa o valor do sinal. Você paga direto a ele pela chave Pix, com QR Code na sua área do cliente, e envia o comprovante por lá.</li>
           <li><b>Receba os documentos.</b> Contrato, comprovante de reserva e recibos ficam disponíveis para baixar em PDF.</li>
         </ol>
       </section>
@@ -23,7 +23,7 @@ export default function HowItWorks() {
       </section>
       <section>
         <h2>Pagamentos</h2>
-        <p>Os valores das reservas vão direto para o proprietário, pela conta Mercado Pago dele ou pela chave Pix. O Meu Cantinho registra os pagamentos e emite os comprovantes, mas não retém o dinheiro da locação.</p>
+        <p>Os valores das reservas vão direto para o proprietário, pela chave Pix dele. O Meu Cantinho registra os pagamentos e emite os comprovantes, mas não retém o dinheiro da locação.</p>
       </section>
     </ProsePage>
   );

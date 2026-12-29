@@ -13,7 +13,6 @@ import { WhatsappIcon } from "@/components/ui/whatsapp-menu";
 import { ReceiptButton } from "@/components/customer/receipt-form";
 import { PixCopy } from "@/components/customer/pix-card";
 import { ReservationProgress } from "@/components/customer/progress";
-import { PayButtons } from "@/components/payments/pay-buttons";
 import { brl, fmtDate, fmtTime } from "@/lib/utils";
 import { unitWord } from "@/lib/pricing";
 
@@ -27,7 +26,7 @@ export default async function CustomerHome() {
   const next = active[0];
   const due = next ? (next.paid < next.deposit ? next.deposit - next.paid : next.total - next.paid) : 0;
   const canPay = Boolean(next && next.status !== "requested" && due > 0);
-  const pix = next && canPay && !next.mpEnabled && next.pixKey ? pixPayload({ key: next.pixKey, name: next.tenantName, city: next.tenantCity ?? next.city, amountCents: due, txid: next.code }) : null;
+  const pix = next && canPay && next.pixKey ? pixPayload({ key: next.pixKey, name: next.tenantName, city: next.tenantCity ?? next.city, amountCents: due, txid: next.code }) : null;
   const qr = pix ? await pixQrDataUrl(pix) : null;
   const wa = next ? customerToOwner({ ownerPhone: next.tenantWhatsapp, customerName: user.name, code: next.code, spaceName: next.spaceName, startAt: next.startAt, endAt: next.endAt }) : null;
   const daysTo = next ? Math.max(0, Math.ceil((next.startAt.getTime() - now) / 86400_000)) : 0;
@@ -134,15 +133,7 @@ export default async function CustomerHome() {
           </div>
 
           <div className="min-w-0 space-y-6">
-            {next && canPay && next.mpEnabled && (
-              <Card className="p-5">
-                <h2 className="text-lg font-semibold">{next.paid < next.deposit ? "Pague o sinal" : "Quite o saldo"}</h2>
-                <p className="mt-1 text-sm text-muted">{next.paid < next.deposit ? "Garanta sua data. A confirmação chega na hora." : "Deixe tudo pago antes do dia."}</p>
-                <PayButtons className="mt-4" stacked target={{ kind: "reservation", reservationId: next.id, which: next.paid < next.deposit ? "sinal" : "restante" }} amountCents={due} title={`Reserva ${next.code}`} />
-                <p className="mt-3 text-center text-xs text-muted">Pagamento processado pelo Mercado Pago</p>
-              </Card>
-            )}
-            {pix && qr && next && (
+                        {pix && qr && next && (
               <Card className="p-5">
                 <h2 className="text-lg font-semibold">Pagamento via Pix</h2>
                 <div className="mt-4 flex gap-4">
