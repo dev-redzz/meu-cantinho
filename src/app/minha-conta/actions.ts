@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
+import { notifyWaitlist } from "@/lib/waitlist";
 import { z } from "zod";
 import { db } from "@/db";
 import { reservations, customers, payments, files, users } from "@/db/schema";
@@ -58,6 +59,7 @@ export async function requestCancelAction(reservationId: string, fd: FormData): 
     await db.update(reservations).set({ status: "canceled", canceledAt: new Date(), cancelReason: reason || "Cancelada pelo cliente" }).where(eq(reservations.id, r.id));
     await logEvent(r.id, r.tenantId, `Solicitação cancelada pelo cliente${reason ? ` — ${reason}` : ""}`, user.id);
     await notifyTenant(r.tenantId, { type: "canceled", title: "Solicitação cancelada pelo cliente", body: `${user.name} · ${r.code}`, link: `/painel/reservas/${r.id}` });
+    await notifyWaitlist(r.spaceId, r.startAt, r.endAt);
     return { ok: true, message: "Solicitação cancelada." };
   }
   if (r.cancelRequested) return { ok: false, error: "Você já pediu o cancelamento. Aguarde a resposta do proprietário." };

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gte, ilike, lte, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { spaces, tenants } from "@/db/schema";
+import { favorites, spaces, tenants } from "@/db/schema";
 import { spacesBusyOnDaySql } from "./availability";
 
 export const coverSql = sql<string | null>`(SELECT id FROM space_images WHERE space_id = "spaces"."id" ORDER BY position LIMIT 1)`;
@@ -13,7 +13,11 @@ export const displayPriceSql = sql<number>`(CASE WHEN "spaces"."offer_base_price
 export const displayKindSql = sql<string>`(CASE WHEN "spaces"."offer_base_price" THEN "spaces"."price_kind"::text ELSE COALESCE((SELECT pr.kind::text FROM price_rules pr WHERE pr.space_id = "spaces"."id" ORDER BY pr.price_cents LIMIT 1), "spaces"."price_kind"::text) END)`;
 export const fromPriceSql = sql<boolean>`(NOT "spaces"."offer_base_price" AND EXISTS (SELECT 1 FROM price_rules pr WHERE pr.space_id = "spaces"."id"))`;
 
+export const ratingAvgSql = sql<number | null>`(SELECT AVG(rv.rating)::float FROM reviews rv WHERE rv.space_id = "spaces"."id" AND rv.hidden = false)`;
+export const ratingCountSql = sql<number>`(SELECT COUNT(*)::int FROM reviews rv WHERE rv.space_id = "spaces"."id" AND rv.hidden = false)`;
+
 export const publicSpaceFields = {
+  id: spaces.id, ratingAvg: ratingAvgSql, ratingCount: ratingCountSql,
   slug: spaces.slug, name: spaces.name, category: spaces.category, city: spaces.city, state: spaces.state,
   capacity: spaces.capacity, basePriceCents: displayPriceSql, priceKind: displayKindSql, fromPrice: fromPriceSql, cover: coverSql, featured: featuredSql,
 };
@@ -52,4 +56,10 @@ export async function publicCities() {
     .orderBy(asc(spaces.city))
     .limit(200);
   return r;
+}
+
+export async function favoriteIdsFor(user: { id: string; role: string } | null) {
+  if (!user || user.role !== "customer") return null;
+  const rows = await db.select({ spaceId: favorites.spaceId }).from(favorites).where(eq(favorites.userId, user.id));
+  return new Set(rows.map((r) => r.spaceId));
 }

@@ -77,7 +77,7 @@ export type ReservationDocData = {
   customer: Party;
   space: { name: string; category: string; address: string; capacity: number; rules: string | null };
   period: { start: string; end: string; startTime: string; endTime: string; guests: number; eventType: string | null };
-  price: { label: string; unit: string; quantity: string; total: string; deposit: string; paid: string; remaining: string; afterDeposit: string };
+  price: { label: string; unit: string; quantity: string; total: string; rent: string; deposit: string; paid: string; remaining: string; afterDeposit: string; fees: { label: string; amount: string; refundable: boolean }[] };
   paymentMethod: string;
   payments: { date: string; kind: string; method: string; amount: string }[];
   cancelPolicy: string | null;
@@ -90,7 +90,7 @@ export function ContractDoc({ d }: { d: ReservationDocData }) {
   const clauses = [
     `Objeto. O LOCADOR cede ao LOCATÁRIO, em caráter temporário, o uso do espaço "${d.space.name}" (${d.space.category}), situado em ${d.space.address}, para ${d.period.eventType ? `realização de ${d.period.eventType}` : "uso recreativo/evento"}, com capacidade máxima de ${d.space.capacity} pessoas.`,
     `Período. A locação compreende de ${d.period.start} às ${d.period.startTime} até ${d.period.end} às ${d.period.endTime}, com público previsto de ${d.period.guests} pessoa(s). A permanência além do horário acordado depende de autorização do LOCADOR e poderá gerar cobrança adicional.`,
-    `Valor. O valor total da locação é de ${d.price.total} (${d.price.quantity} × ${d.price.unit} — ${d.price.label}). Para garantia da data, o LOCATÁRIO pagará sinal de ${d.price.deposit}, ficando o saldo de ${d.price.afterDeposit} para pagamento até a data de entrada, salvo outro acordo por escrito. Forma de pagamento: ${d.paymentMethod}.`,
+    `Valor. O valor total da locação é de ${d.price.total}${d.price.fees.length ? `, sendo ${d.price.rent} de locação (${d.price.quantity} × ${d.price.unit} — ${d.price.label}) e ${d.price.fees.map((f) => `${f.amount} de ${f.label}${f.refundable ? " (caução, a ser devolvida ao LOCATÁRIO após a vistoria de saída, descontados eventuais danos)" : ""}`).join("; ")}` : ` (${d.price.quantity} × ${d.price.unit} — ${d.price.label})`}. Para garantia da data, o LOCATÁRIO pagará sinal de ${d.price.deposit}, ficando o saldo de ${d.price.afterDeposit} para pagamento até a data de entrada, salvo outro acordo por escrito. Forma de pagamento: ${d.paymentMethod}.`,
     `Conservação. O LOCATÁRIO se compromete a zelar pelo imóvel, mobiliário e equipamentos, respondendo por danos causados por si, seus convidados ou prestadores de serviço, e a devolver o espaço nas mesmas condições em que o recebeu.`,
     `Regras de utilização. O LOCATÁRIO declara conhecer e aceitar as regras do espaço${d.space.rules ? ", transcritas abaixo" : ""}, bem como a legislação aplicável quanto a ruído, segurança e lotação.`,
     `Cancelamento. ${d.cancelPolicy ?? "Em caso de desistência, as partes negociarão a devolução dos valores pagos, considerando a antecedência do aviso."}`,
@@ -174,7 +174,9 @@ export function ReservationReceiptDoc({ d }: { d: ReservationDocData }) {
         </View>
         <Text style={s.h2}>Valores</Text>
         <View style={s.box}>
-          <Row k={`${d.price.label} (${d.price.quantity} × ${d.price.unit})`} v={d.price.total} />
+          <Row k={`${d.price.label} (${d.price.quantity} × ${d.price.unit})`} v={d.price.rent} />
+          {d.price.fees.map((f, i) => <Row key={i} k={f.refundable ? `${f.label} (caução)` : f.label} v={f.amount} />)}
+          <Row k="Total" v={d.price.total} />
           <Row k="Sinal previsto" v={d.price.deposit} />
           <Row k="Total pago" v={d.price.paid} />
           <View style={s.total}>

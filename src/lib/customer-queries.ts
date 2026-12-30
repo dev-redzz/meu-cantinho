@@ -7,7 +7,7 @@ export async function myReservations(userId: string) {
   return db
     .select({
       id: reservations.id, code: reservations.code, status: reservations.status, startAt: reservations.startAt, endAt: reservations.endAt,
-      guests: reservations.guests, total: reservations.totalCents, deposit: reservations.depositCents, quantity: reservations.quantity, priceKind: reservations.priceKind,
+      guests: reservations.guests, total: reservations.totalCents, fees: reservations.fees, feesCents: reservations.feesCents, deposit: reservations.depositCents, quantity: reservations.quantity, priceKind: reservations.priceKind, priceLabel: reservations.priceLabel,
       cancelRequested: reservations.cancelRequested,
       spaceName: spaces.name, spaceSlug: spaces.slug, city: spaces.city, state: spaces.state, address: spaces.address, checkIn: spaces.checkInTime, checkOut: spaces.checkOutTime,
       tenantName: tenants.name, tenantWhatsapp: tenants.whatsapp, pixKey: tenants.pixKey, tenantCity: tenants.city,

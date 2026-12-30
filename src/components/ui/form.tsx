@@ -130,7 +130,7 @@ function BaseInput({ className, onClick, ...p }: React.InputHTMLAttributes<HTMLI
   );
 }
 
-export function Textarea({ className, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, ...p }: React.ComponentProps<"textarea">) {
   return <textarea id={p.id ?? p.name} className={cn("input", className)} {...p} />;
 }
 

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth";
+import { favoriteIdsFor } from "@/lib/public-queries";
 import { FilterDateField } from "@/components/public/date-field";
 import { SearchX, SlidersHorizontal } from "lucide-react";
 import { SpaceCard } from "@/components/public/space-card";
@@ -11,7 +13,9 @@ export const dynamic = "force-dynamic";
 
 export default async function Catalog({ searchParams }: { searchParams: Promise<CatalogFilters> }) {
   const f = await searchParams;
-  const [{ rows, total, page, pages }, cities] = await Promise.all([searchSpaces(f), publicCities()]);
+  const [{ rows, total, page, pages }, cities, user] = await Promise.all([searchSpaces(f), publicCities(), getCurrentUser()]);
+  const favs = await favoriteIdsFor(user);
+  const showFav = !user || user.role === "customer";
   const qs = (patch: Partial<CatalogFilters>) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...f, ...patch })) if (v) p.set(k, String(v));
@@ -78,7 +82,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
             </div>
           ) : (
             <>
-              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{rows.map((s) => <SpaceCard key={s.slug} s={s} />)}</div>
+              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{rows.map((s) => <SpaceCard key={s.slug} s={s} fav={showFav ? Boolean(favs?.has(s.id)) : undefined} />)}</div>
               {pages > 1 && (
                 <nav className="mt-10 flex justify-center gap-2" aria-label="Paginação">
                   {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (

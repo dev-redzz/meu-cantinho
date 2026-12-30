@@ -1,10 +1,14 @@
 import Image from "next/image";
+import { canReview } from "@/lib/reviews";
+import { Stars } from "@/components/reviews/stars";
+import { ReviewForm } from "@/components/reviews/review-form";
+import { submitReviewAction } from "@/app/review-actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { FileText, MapPin, MessageCircle, Receipt, XCircle, Paperclip } from "lucide-react";
 import { db } from "@/db";
-import { payments } from "@/db/schema";
+import { payments, reviews } from "@/db/schema";
 import { requireCustomer } from "@/lib/auth";
 import { myReservations } from "@/lib/customer-queries";
 import { pixPayload, pixQrDataUrl } from "@/lib/pix";
@@ -44,6 +48,8 @@ export default async function MyReservation({ params, searchParams }: { params: 
   const qr = pix ? await pixQrDataUrl(pix) : null;
   const wa = customerToOwner({ ownerPhone: r.tenantWhatsapp, customerName: user.name, code: r.code, spaceName: r.spaceName, startAt: r.startAt, endAt: r.endAt, kind: nova ? "pedido" : "duvida" });
   const showAddress = r.status === "confirmed" || r.status === "completed";
+  const [myReview] = await db.select().from(reviews).where(eq(reviews.reservationId, r.id)).limit(1);
+  const reviewable = !myReview && canReview({ status: r.status, endAt: r.endAt });
 
   return (
     <>
@@ -96,7 +102,36 @@ export default async function MyReservation({ params, searchParams }: { params: 
               <div><dt className="text-muted">Total</dt><dd className="font-medium">{brl(r.total)}</dd></div>
               <div><dt className="text-muted">Sinal</dt><dd className="font-medium">{brl(r.deposit)}</dd></div>
             </dl>
+            {r.fees.length > 0 && (
+              <div className="mt-4 rounded-xl bg-canvas px-4 py-3 text-sm">
+                <p className="mb-1.5 text-xs font-semibold text-muted">Valores incluídos no total</p>
+                <ul className="space-y-1">
+                  <li className="flex justify-between"><span>{r.priceLabel}</span><span>{brl(r.total - r.feesCents)}</span></li>
+                  {r.fees.map((f, i) => (
+                    <li key={i} className="flex justify-between gap-3"><span>{f.label}{f.refundable && <span className="text-ok"> · devolvida após o evento</span>}</span><span>{brl(f.amountCents)}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </Card>
+          {(reviewable || myReview) && (
+            <Card className="p-5" id="avaliar">
+              {myReview ? (
+                <>
+                  <h2 className="text-lg font-semibold">Sua avaliação</h2>
+                  <Stars value={myReview.rating} size="size-5" className="mt-2" />
+                  {myReview.comment && <p className="mt-2 text-sm text-ink">{myReview.comment}</p>}
+                  {myReview.reply && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-sm text-muted"><b className="text-ink">Resposta do proprietário:</b> {myReview.reply}</p>}
+                </>
+              ) : (
+                <>
+                  <h2 className="text-lg font-semibold">Como foi em {r.spaceName}?</h2>
+                  <p className="mb-4 text-sm text-muted">Sua avaliação ajuda outras pessoas a escolher e aparece no anúncio com seu primeiro nome.</p>
+                  <ReviewForm action={submitReviewAction.bind(null, r.id)} />
+                </>
+              )}
+            </Card>
+          )}
           <Card className="p-2">
             <div className="flex items-center justify-between gap-3 px-3 pt-3 pb-2">
               <h2 className="text-lg font-semibold">Pagamentos</h2>

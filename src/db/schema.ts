@@ -168,6 +168,8 @@ export const spaces = pgTable(
     category: text("category").notNull(),
     description: text("description").notNull().default(""),
     address: text("address"),
+    neighborhood: text("neighborhood"),
+    showMap: boolean("show_map").notNull().default(true),
     city: text("city").notNull(),
     state: text("state").notNull(),
     capacity: integer("capacity").notNull().default(0),
@@ -300,6 +302,8 @@ export const reservations = pgTable(
     unitPriceCents: integer("unit_price_cents").notNull(),
     quantity: integer("quantity").notNull().default(1),
     totalCents: integer("total_cents").notNull(),
+    fees: jsonb("fees").$type<ReservationFee[]>().notNull().default([]),
+    feesCents: integer("fees_cents").notNull().default(0),
     depositCents: integer("deposit_cents").notNull().default(0),
     paymentMethod: text("payment_method"),
     status: reservationStatusEnum("status").notNull().default("requested"),
@@ -494,4 +498,93 @@ export const mpCharges = pgTable(
     index("mp_charges_sub_idx").on(t.subscriptionPaymentId),
     uniqueIndex("mp_charges_payment_uq").on(t.mpPaymentId),
   ],
+);
+
+export type ReservationFee = { label: string; amountCents: number; refundable: boolean };
+
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
+    spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+    reservationId: uuid("reservation_id").notNull().references(() => reservations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    authorName: text("author_name").notNull(),
+    rating: integer("rating").notNull(),
+    comment: text("comment").notNull().default(""),
+    reply: text("reply"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    hidden: boolean("hidden").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("reviews_reservation_uq").on(t.reservationId), index("reviews_space_idx").on(t.spaceId, t.createdAt)],
+);
+
+export const spaceFees = pgTable(
+  "space_fees",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
+    spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    charge: text("charge").notNull().default("fixa"),
+    required: boolean("required").notNull().default(true),
+    refundable: boolean("refundable").notNull().default(false),
+    description: text("description"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("space_fees_space_idx").on(t.spaceId)],
+);
+
+export const autoMessages = pgTable(
+  "auto_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
+    event: text("event").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("auto_messages_tenant_event_uq").on(t.tenantId, t.event)],
+);
+
+export const autoMessageLog = pgTable(
+  "auto_message_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reservationId: uuid("reservation_id").notNull().references(() => reservations.id, { onDelete: "cascade" }),
+    event: text("event").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("auto_message_log_uq").on(t.reservationId, t.event)],
+);
+
+export const favorites = pgTable(
+  "favorites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("favorites_user_space_uq").on(t.userId, t.spaceId)],
+);
+
+export const waitlist = pgTable(
+  "waitlist",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
+    spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("waitlist_uq").on(t.spaceId, t.userId, t.day), index("waitlist_space_day_idx").on(t.spaceId, t.day)],
 );

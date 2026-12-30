@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { getCurrentUser } from "@/lib/auth";
+import { favoriteIdsFor } from "@/lib/public-queries";
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
 import {
@@ -28,6 +30,9 @@ export default async function HomePage() {
     db.select(publicSpaceFields).from(spaces).innerJoin(tenants, eq(tenants.id, spaces.tenantId)).where(and(...visibleSpaceConds())).orderBy(desc(featuredSql), desc(spaces.createdAt)).limit(8),
     publicCities(),
   ]);
+  const user = await getCurrentUser();
+  const favs = await favoriteIdsFor(user);
+  const showFav = !user || user.role === "customer";
 
   return (
     <>
@@ -93,7 +98,7 @@ export default async function HomePage() {
         </div>
         {latest.length > 0 ? (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {latest.map((s) => <SpaceCard key={s.slug} s={s} />)}
+            {latest.map((s) => <SpaceCard key={s.slug} s={s} fav={showFav ? Boolean(favs?.has(s.id)) : undefined} />)}
           </div>
         ) : (
           <div className="mt-8 flex flex-col items-center rounded-3xl border border-dashed border-brand-200 bg-brand-50/40 px-6 py-14 text-center">

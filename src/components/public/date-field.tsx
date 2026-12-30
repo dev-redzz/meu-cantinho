@@ -55,7 +55,7 @@ export function SearchDateField({ name, defaultValue, className }: { name: strin
 }
 
 /** Campo de data no estilo dos inputs, em português, com o bloco todo clicável. */
-export function FilterDateField({ id, name, defaultValue, placeholder = "Qualquer data" }: { id: string; name: string; defaultValue?: string; placeholder?: string }) {
+export function FilterDateField({ id, name, defaultValue, placeholder = "Qualquer data", onChange }: { id: string; name: string; defaultValue?: string; placeholder?: string; onChange?: (v: string) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(defaultValue ?? "");
   const today = new Date().toISOString().slice(0, 10);
@@ -71,11 +71,11 @@ export function FilterDateField({ id, name, defaultValue, placeholder = "Qualque
         <CalendarDays className="size-4 shrink-0 text-muted" />
       </button>
       {value && (
-        <button type="button" onClick={() => setValue("")} aria-label="Limpar data" className="absolute top-1/2 right-9 -translate-y-1/2 rounded px-1.5 text-xs font-medium text-muted hover:text-ink">
+        <button type="button" onClick={() => { setValue(""); onChange?.(""); }} aria-label="Limpar data" className="absolute top-1/2 right-9 -translate-y-1/2 rounded px-1.5 text-xs font-medium text-muted hover:text-ink">
           Limpar
         </button>
       )}
-      <input ref={ref} type="date" name={name} value={value} min={today} onChange={(e) => setValue(e.target.value)} tabIndex={-1} aria-hidden className="pointer-events-none absolute inset-0 opacity-0" />
+      <input ref={ref} type="date" name={name} value={value} min={today} onChange={(e) => { setValue(e.target.value); onChange?.(e.target.value); }} tabIndex={-1} aria-hidden className="pointer-events-none absolute inset-0 opacity-0" />
     </div>
   );
 }

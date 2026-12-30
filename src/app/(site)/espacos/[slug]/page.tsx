@@ -3,10 +3,15 @@ import { baseOption, describeOption, isFixedPrice } from "@/lib/packages";
 import { ShareButton } from "@/components/spaces/share-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { and, asc, eq } from "drizzle-orm";
-import { BedDouble, Bath, Car, ChevronRight, Flame, MapPin, TreePalm, Users, Waves, Check, MessageCircle, Store } from "lucide-react";
+import { and, asc, eq, gte, isNull } from "drizzle-orm";
+import { BedDouble, Bath, Car, ChevronRight, Flame, MapPin, TreePalm, Users, Waves, Check, MessageCircle, Store, Star, ShieldCheck } from "lucide-react";
 import { db } from "@/db";
-import { spaces, tenants, spaceImages, priceRules, plans } from "@/db/schema";
+import { spaces, tenants, spaceImages, priceRules, plans, spaceFees, favorites, waitlist } from "@/db/schema";
+import { spaceRating, spaceReviews, fmtRating } from "@/lib/reviews";
+import { FEE_CHARGE_LABEL } from "@/lib/fees";
+import { Stars } from "@/components/reviews/stars";
+import { FavoriteButton } from "@/components/public/favorite-button";
+import { WaitlistBox } from "@/components/public/waitlist-box";
 import { getCurrentUser } from "@/lib/auth";
 import { busyDays } from "@/lib/availability";
 import { Gallery } from "@/components/public/gallery";
@@ -50,12 +55,24 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
   const { s, t } = row;
   const today = localDateISO();
   const horizon = new Date(Date.now() + 365 * 86400_000);
-  const [photos, rules, busy, user] = await Promise.all([
+  const [photos, rules, fees, busy, user, rating, revs] = await Promise.all([
     db.select({ id: spaceImages.id }).from(spaceImages).where(eq(spaceImages.spaceId, s.id)).orderBy(asc(spaceImages.position)),
     db.select().from(priceRules).where(eq(priceRules.spaceId, s.id)).orderBy(asc(priceRules.sortOrder), asc(priceRules.createdAt)),
+    db.select().from(spaceFees).where(eq(spaceFees.spaceId, s.id)).orderBy(asc(spaceFees.sortOrder), asc(spaceFees.createdAt)),
     busyDays(s.id, new Date(), horizon),
     getCurrentUser(),
+    spaceRating(s.id),
+    spaceReviews(s.id, 12),
   ]);
+  const isCustomer = user?.role === "customer";
+  const [fav, mine] = isCustomer
+    ? await Promise.all([
+        db.select({ id: favorites.id }).from(favorites).where(and(eq(favorites.userId, user!.id), eq(favorites.spaceId, s.id))).limit(1),
+        db.select({ id: waitlist.id, day: waitlist.day }).from(waitlist).where(and(eq(waitlist.userId, user!.id), eq(waitlist.spaceId, s.id), gte(waitlist.day, today), isNull(waitlist.notifiedAt))).orderBy(asc(waitlist.day)),
+      ])
+    : [[], []];
+  const loginHref = `/entrar?tipo=cliente&next=${encodeURIComponent(`/espacos/${s.slug}`)}`;
+  const mapQuery = [s.neighborhood, `${s.city} - ${s.state}`, "Brasil"].filter(Boolean).join(", ");
   const amenities = [
     s.pool && { icon: Waves, label: "Piscina" },
     s.grill && { icon: Flame, label: "Churrasqueira" },
@@ -75,10 +92,18 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
       </nav>
       <div className="mt-3 flex items-start justify-between gap-4">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-navy-900 sm:text-4xl">{s.name}</h1>
-        <ShareButton title={s.name} />
+        <div className="flex shrink-0 gap-2">
+          <FavoriteButton spaceId={s.id} initial={fav.length > 0} loginHref={loginHref} />
+          <ShareButton title={s.name} />
+        </div>
       </div>
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
-        <span className="flex items-center gap-1"><MapPin className="size-4" /> {s.city}-{s.state}</span>
+        {rating.count > 0 && (
+          <a href="#avaliacoes" className="flex items-center gap-1 font-medium text-ink hover:underline">
+            <Star className="size-4 fill-[#f5a524] text-[#f5a524]" /> {fmtRating(rating.avg)} <span className="font-normal text-muted">({rating.count} {rating.count === 1 ? "avaliação" : "avaliações"})</span>
+          </a>
+        )}
+        <span className="flex items-center gap-1"><MapPin className="size-4" /> {s.neighborhood ? `${s.neighborhood}, ` : ""}{s.city}-{s.state}</span>
         <span>{s.category}</span>
         <span className="flex items-center gap-1"><Users className="size-4" /> até {s.capacity} pessoas</span>
       </p>
@@ -118,7 +143,7 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
             </section>
           )}
 
-          {rules.length > 0 && (
+          {(rules.length > 0 || fees.length > 0) && (
             <section className="border-b border-line py-6">
               <h2 className="text-xl font-semibold">Valores</h2>
               <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
@@ -136,13 +161,49 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
                   </li>
                 ))}
               </ul>
+              {fees.length > 0 && (
+                <>
+                  <h3 className="mt-6 text-base font-semibold">Taxas e caução</h3>
+                  <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
+                    {fees.map((f) => (
+                      <li key={f.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-1.5 font-medium text-ink">{f.refundable && <ShieldCheck className="size-4 text-ok" />}{f.label}</span>
+                          <span className="mt-0.5 block text-[13px] text-muted">{f.refundable ? "Caução: devolvida após o evento" : f.required ? "Incluída na reserva" : "Opcional"}{f.description ? ` · ${f.description}` : ""}</span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <b className="block text-[15px] text-ink">{brl(f.amountCents)}</b>
+                          <span className="text-xs text-muted">{FEE_CHARGE_LABEL[f.charge]}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </section>
           )}
 
           <section className="border-b border-line py-6">
             <h2 className="text-xl font-semibold">Disponibilidade</h2>
             <div className="mt-4"><AvailabilityCalendar busy={busy} today={today} /></div>
+            <WaitlistBox spaceId={s.id} busy={busy} mine={mine} viewer={viewer} loginHref={loginHref} />
           </section>
+
+          {s.showMap && (
+            <section className="border-b border-line py-6">
+              <h2 className="text-xl font-semibold">Onde fica</h2>
+              <p className="mt-1 text-sm text-muted">{s.neighborhood ? `${s.neighborhood}, ` : ""}{s.city}-{s.state} · localização aproximada. O endereço completo aparece depois da confirmação da reserva.</p>
+              <div className="mt-4 overflow-hidden rounded-2xl border border-line">
+                <iframe
+                  title={`Mapa da região de ${s.name}`}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=${s.neighborhood ? 14 : 12}&output=embed`}
+                  className="h-72 w-full sm:h-80"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+            </section>
+          )}
 
           {s.rules && (
             <section className="border-b border-line py-6">
@@ -156,6 +217,32 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
               <p className="mt-3 leading-relaxed whitespace-pre-line text-ink/90">{t.cancelPolicy}</p>
             </section>
           )}
+
+          <section id="avaliacoes" className="scroll-mt-24 border-b border-line py-6">
+            <h2 className="flex items-center gap-2 text-xl font-semibold">
+              {rating.count > 0 ? <><Star className="size-5 fill-[#f5a524] text-[#f5a524]" /> {fmtRating(rating.avg)} · {rating.count} {rating.count === 1 ? "avaliação" : "avaliações"}</> : "Avaliações"}
+            </h2>
+            {revs.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">Este espaço ainda não tem avaliações. Quem reserva pelo Meu Cantinho pode avaliar depois do evento.</p>
+            ) : (
+              <ul className="mt-5 grid gap-6 sm:grid-cols-2">
+                {revs.map((r) => (
+                  <li key={r.id}>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={r.author} className="size-10 text-sm" />
+                      <div>
+                        <p className="text-sm font-semibold text-ink">{r.author}</p>
+                        <p className="text-xs text-muted">{new Date(r.createdAt).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" })}</p>
+                      </div>
+                    </div>
+                    <Stars value={r.rating} className="mt-2" />
+                    {r.comment && <p className="mt-2 text-sm leading-relaxed text-ink/90">{r.comment}</p>}
+                    {r.reply && <p className="mt-2 rounded-lg bg-canvas px-3 py-2 text-sm text-muted"><b className="text-ink">Resposta de {t.name}:</b> {r.reply}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           <section className="py-6">
             <h2 className="text-xl font-semibold">Sobre o proprietário</h2>
@@ -172,14 +259,15 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
           </section>
         </div>
 
-        <aside id="reservar" className="scroll-mt-24 lg:sticky lg:top-24 lg:h-fit">
+        <aside id="reservar" className="scroll-mt-24 lg:sticky lg:top-24 lg:h-fit lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl">
           <BookingWidget
             space={{ id: s.id, capacity: s.capacity, basePriceCents: s.basePriceCents, priceKind: s.priceKind, depositPercent: s.depositPercent, checkInTime: s.checkInTime, checkOutTime: s.checkOutTime, offerBasePrice: s.offerBasePrice }}
             options={rules}
+            fees={fees}
             busy={busy}
             today={today}
             viewer={viewer}
-            loginHref={`/entrar?tipo=cliente&next=${encodeURIComponent(`/espacos/${s.slug}`)}`}
+            loginHref={loginHref}
           />
         </aside>
       </div>

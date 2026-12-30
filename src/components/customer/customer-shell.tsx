@@ -12,6 +12,7 @@ import type { NotificationItem } from "@/components/panel/shell";
 const NAV = [
   { href: "/minha-conta", label: "Início", exact: true },
   { href: "/minha-conta/reservas", label: "Minhas reservas" },
+  { href: "/minha-conta/favoritos", label: "Favoritos" },
   { href: "/minha-conta/pagamentos", label: "Pagamentos" },
   { href: "/minha-conta/contratos", label: "Contratos" },
   { href: "/minha-conta/dados", label: "Meus dados" },

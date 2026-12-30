@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { sendAutoMessage } from "@/lib/auto-messages";
+import { notifyWaitlist } from "@/lib/waitlist";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -120,8 +122,10 @@ export async function changeStatusAction(id: string, next: ReservationStatus, fd
     await notifyCustomer(id, "payment_pending", "Reserva aprovada — aguardando pagamento", `Pague o sinal de ${brl(r.depositCents)} para garantir a reserva ${r.code}.`);
   } else if (next === "confirmed") {
     await notifyCustomer(id, "confirmed", "Reserva confirmada", `Sua reserva ${r.code} para ${when} está confirmada.`);
+    await sendAutoMessage(id, "confirmacao");
   } else if (next === "canceled") {
     await notifyCustomer(id, "canceled", "Reserva cancelada", `A reserva ${r.code} foi cancelada.${reason ? ` Motivo: ${reason}` : ""}`);
+    await notifyWaitlist(r.spaceId, r.startAt, r.endAt);
   } else if (next === "completed") {
     await notifyCustomer(id, "completed", "Reserva concluída", `Obrigado por escolher o espaço! Reserva ${r.code} concluída.`);
   }
@@ -149,13 +153,13 @@ export async function updateReservationAction(id: string, _: ActionState, fd: Fo
   try {
     await db
       .update(reservations)
-      .set({ startAt: start, endAt: end, guests: d.guests, notes: d.notes, quantity: q.quantity, totalCents: q.totalCents, depositCents: q.depositCents })
+      .set({ startAt: start, endAt: end, guests: d.guests, notes: d.notes, quantity: q.quantity, totalCents: q.totalCents + r.feesCents, depositCents: Math.round(((q.totalCents + r.feesCents - r.fees.filter((f) => f.refundable).reduce((t, f) => t + f.amountCents, 0)) * (space?.depositPercent ?? 0)) / 100) })
       .where(and(eq(reservations.id, id), eq(reservations.tenantId, ctx.tenant.id)));
   } catch (e) {
     if (isOverlapViolation(e)) return { ok: false, error: "Há outra reserva nesse período." };
     throw e;
   }
-  await logEvent(id, ctx.tenant.id, `Período alterado para ${fmtDate(start)} – ${fmtDate(end)} (${brl(q.totalCents)})`, ctx.user.id);
+  await logEvent(id, ctx.tenant.id, `Período alterado para ${fmtDate(start)} – ${fmtDate(end)} (${brl(q.totalCents + r.feesCents)})`, ctx.user.id);
   return { ok: true, message: "Reserva atualizada." };
 }
 

@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { notifyWaitlist } from "@/lib/waitlist";
 import { and, count, eq, asc, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { spaces, spaceImages, priceRules, reservations, blockedDates } from "@/db/schema";
+import { spaces, spaceImages, priceRules, reservations, blockedDates, spaceFees } from "@/db/schema";
 import { requireTenant } from "@/lib/auth";
 import { type ActionState, formObject, zodErrors } from "@/lib/actions";
 import { checkbox, intSchema, moneySchema, optionalText, timeSchema, dateSchema } from "@/lib/validators";
@@ -18,6 +19,8 @@ const spaceSchema = z.object({
   category: z.enum(CATEGORIES as [string, ...string[]], { message: "Selecione a categoria." }),
   description: z.string().trim().max(5000, "Máximo de 5000 caracteres.").default(""),
   address: optionalText(200),
+  neighborhood: optionalText(80),
+  showMap: checkbox,
   city: z.string().trim().min(2, "Informe a cidade.").max(80),
   state: z.enum(UFS as [string, ...string[]], { message: "Selecione o estado." }),
   capacity: intSchema(1, 100000, "Informe a capacidade (mínimo 1)."),
@@ -59,6 +62,8 @@ export async function saveSpaceAction(_: ActionState, fd: FormData): Promise<Act
     category: d.category,
     description: d.description,
     address: d.address,
+    neighborhood: d.neighborhood || null,
+    showMap: d.showMap,
     city: d.city,
     state: d.state,
     capacity: d.capacity,
@@ -245,7 +250,8 @@ export async function addBlockAction(_: ActionState, fd: FormData): Promise<Acti
 
 export async function deleteBlockAction(id: string): Promise<ActionState> {
   const ctx = await requireTenant("reservas");
-  await db.delete(blockedDates).where(and(eq(blockedDates.id, id), eq(blockedDates.tenantId, ctx.tenant.id)));
+  const [gone] = await db.delete(blockedDates).where(and(eq(blockedDates.id, id), eq(blockedDates.tenantId, ctx.tenant.id))).returning({ spaceId: blockedDates.spaceId, startDate: blockedDates.startDate, endDate: blockedDates.endDate });
+  if (gone) await notifyWaitlist(gone.spaceId, gone.startDate, gone.endDate);
   return { ok: true, message: "Bloqueio removido." };
 }
 
@@ -258,4 +264,48 @@ export async function setOfferBasePriceAction(spaceId: string, offer: boolean): 
   }
   await db.update(spaces).set({ offerBasePrice: offer }).where(and(eq(spaces.id, spaceId), eq(spaces.tenantId, ctx.tenant.id)));
   return { ok: true, message: offer ? "O valor base volta a aparecer na reserva." : "O valor base não aparece mais como opção." };
+}
+
+const feeSchema = z.object({
+  label: z.string().trim().min(2, "Dê um nome, ex.: Taxa de limpeza.").max(60),
+  price: moneySchema,
+  charge: z.enum(["fixa", "pessoa", "dia"]),
+  required: checkbox,
+  refundable: checkbox,
+  description: optionalText(160),
+});
+
+function feeValues(fd: FormData) {
+  const parsed = feeSchema.safeParse(formObject(fd));
+  if (!parsed.success) return { error: zodErrors(parsed.error) } as const;
+  const d = parsed.data;
+  const amountCents = toCents(d.price);
+  if (amountCents <= 0) return { error: { ok: false, error: "Informe o valor.", fieldErrors: { price: "Informe o valor." } } as ActionState } as const;
+  return { value: { label: d.label, amountCents, charge: d.charge, required: d.refundable ? true : d.required, refundable: d.refundable, description: d.description || null } } as const;
+}
+
+export async function addFeeAction(spaceId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await requireTenant("espacos");
+  if (!(await ownSpace(ctx.tenant.id, spaceId))) return { ok: false, error: "Espaço não encontrado." };
+  const r = feeValues(fd);
+  if ("error" in r) return r.error!;
+  const [{ n }] = await db.select({ n: count() }).from(spaceFees).where(eq(spaceFees.spaceId, spaceId));
+  if (Number(n) >= 12) return { ok: false, error: "Limite de 12 taxas por espaço." };
+  await db.insert(spaceFees).values({ spaceId, tenantId: ctx.tenant.id, sortOrder: Number(n), ...r.value });
+  return { ok: true, message: "Taxa adicionada." };
+}
+
+export async function updateFeeAction(feeId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await requireTenant("espacos");
+  const r = feeValues(fd);
+  if ("error" in r) return r.error!;
+  const res = await db.update(spaceFees).set(r.value).where(and(eq(spaceFees.id, feeId), eq(spaceFees.tenantId, ctx.tenant.id))).returning({ id: spaceFees.id });
+  if (!res.length) return { ok: false, error: "Taxa não encontrada." };
+  return { ok: true, message: "Taxa atualizada." };
+}
+
+export async function deleteFeeAction(feeId: string): Promise<ActionState> {
+  const ctx = await requireTenant("espacos");
+  await db.delete(spaceFees).where(and(eq(spaceFees.id, feeId), eq(spaceFees.tenantId, ctx.tenant.id)));
+  return { ok: true, message: "Taxa removida." };
 }

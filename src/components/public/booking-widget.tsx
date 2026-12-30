@@ -7,6 +7,7 @@ import { ActionForm, Field, Input, Select, Textarea, Checkbox, SubmitButton } fr
 import { openPicker } from "./date-field";
 import { requestReservationAction } from "@/app/(site)/espacos/[slug]/actions";
 import { brl, cn, PRICE_KIND_LABEL } from "@/lib/utils";
+import { applyFees, stayDays, FEE_CHARGE_LABEL, type FeeDef } from "@/lib/fees";
 import { addDays, baseOption, daysList, describeOption, effectiveTimes, isFixedPrice, isFlexTime, isPackage, weekdayOf, type PriceOption } from "@/lib/packages";
 
 type Opt = PriceOption;
@@ -61,10 +62,11 @@ function PickerCell({ label, value, display, placeholder, icon: Icon, type, name
 }
 
 export function BookingWidget({
-  space, options, busy, today, viewer, loginHref,
+  space, options, fees = [], busy, today, viewer, loginHref,
 }: {
   space: { id: string; capacity: number; basePriceCents: number; priceKind: string; depositPercent: number; checkInTime: string; checkOutTime: string; offerBasePrice: boolean };
   options: Opt[];
+  fees?: FeeDef[];
   busy: string[];
   today: string;
   viewer: "guest" | "customer" | "staff";
@@ -77,6 +79,7 @@ export function BookingWidget({
   const [stRaw, setSt] = useState(space.checkInTime);
   const [etRaw, setEt] = useState(space.checkOutTime);
   const [guests, setGuests] = useState(Math.min(10, space.capacity));
+  const [picked, setPicked] = useState<string[]>([]);
   const [details, setDetails] = useState(false);
   const o = all.find((x) => x.id === opt)!;
   const busySet = useMemo(() => new Set(busy), [busy]);
@@ -92,9 +95,11 @@ export function BookingWidget({
     if (!sd || !ed || !dayOk) return null;
     const q = qty(o.kind, new Date(`${sd}T${st}:00-03:00`), new Date(`${ed}T${et}:00-03:00`));
     if (!q) return null;
-    const total = q * o.priceCents;
-    return { q, total, dep: Math.round((total * space.depositPercent) / 100) };
-  }, [sd, ed, st, et, o, dayOk, space.depositPercent]);
+    const rent = q * o.priceCents;
+    const f = applyFees(fees, picked, guests, stayDays(new Date(`${sd}T${st}:00-03:00`), new Date(`${ed}T${et}:00-03:00`)));
+    const total = rent + f.totalCents;
+    return { q, rent, fees: f.items, total, dep: Math.round(((total - f.refundableCents) * space.depositPercent) / 100) };
+  }, [sd, ed, st, et, o, dayOk, space.depositPercent, fees, picked, guests]);
 
   const rangeBusy = useMemo(() => {
     if (!sd || !ed) return false;
@@ -151,6 +156,23 @@ export function BookingWidget({
         </div>
         <Field name="guests">{null}</Field>
 
+        {fees.some((f) => !f.required) && (
+          <fieldset className="rounded-xl border border-line px-4 py-3">
+            <legend className="px-1 text-xs font-semibold text-muted">Adicionais</legend>
+            <div className="space-y-2">
+              {fees.filter((f) => !f.required).map((f) => (
+                <label key={f.id} className="flex cursor-pointer items-start justify-between gap-3 text-sm">
+                  <span className="flex items-start gap-2.5">
+                    <input type="checkbox" name="fee" value={f.id} checked={picked.includes(f.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, f.id] : p.filter((x) => x !== f.id)))} className="mt-0.5 size-4 accent-brand-600" />
+                    <span><span className="font-medium text-ink">{f.label}</span>{f.description && <span className="block text-xs text-muted">{f.description}</span>}</span>
+                  </span>
+                  <span className="shrink-0 text-muted">+ {brl(f.amountCents)}{f.charge !== "fixa" && <span className="text-xs"> {FEE_CHARGE_LABEL[f.charge]}</span>}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         <div>
           <button type="button" onClick={() => setDetails((v) => !v)} className="flex w-full items-center justify-between text-sm font-medium text-ink" aria-expanded={details}>
             Tipo de evento e mensagem <span className="flex items-center gap-1 text-muted">opcional <ChevronDown className={cn("size-4 transition", details && "rotate-180")} /></span>
@@ -164,7 +186,10 @@ export function BookingWidget({
         <div className="rounded-xl bg-canvas px-4 py-3 text-sm">
           {calc ? (
             <dl className="space-y-1.5">
-              <div className="flex justify-between text-muted"><dt>{isFixedPrice(o) ? o.label : <>{brl(o.priceCents)} × {calc.q} {word[o.kind]![calc.q === 1 ? 0 : 1]}</>}</dt><dd>{brl(calc.total)}</dd></div>
+              <div className="flex justify-between text-muted"><dt>{isFixedPrice(o) ? o.label : <>{brl(o.priceCents)} × {calc.q} {word[o.kind]![calc.q === 1 ? 0 : 1]}</>}</dt><dd>{brl(calc.rent)}</dd></div>
+              {calc.fees.map((f) => (
+                <div key={f.label} className="flex justify-between gap-3 text-muted"><dt>{f.label}{f.refundable && <span className="block text-xs text-ok">Caução, devolvida após o evento</span>}</dt><dd>{brl(f.amountCents)}</dd></div>
+              ))}
               <div className="flex justify-between text-base font-semibold text-ink"><dt>Total</dt><dd>{brl(calc.total)}</dd></div>
               {space.depositPercent > 0 && <div className="flex justify-between border-t border-line pt-1.5 text-muted"><dt>Sinal para reservar</dt><dd className="font-semibold text-brand-700">{brl(calc.dep)}</dd></div>}
             </dl>

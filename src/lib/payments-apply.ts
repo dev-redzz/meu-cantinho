@@ -1,4 +1,5 @@
 import "server-only";
+import { sendAutoMessage } from "./auto-messages";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { reservations, payments, subscriptionPayments, tenants, mpCharges } from "@/db/schema";
@@ -19,6 +20,7 @@ export async function afterReservationPayment(tenantId: string, reservationId: s
       await db.update(reservations).set({ status: "confirmed", confirmedAt: new Date() }).where(eq(reservations.id, reservationId));
       await logEvent(reservationId, tenantId, "Reserva confirmada automaticamente após pagamento do sinal", userId);
       await notifyCustomer(reservationId, "confirmed", "Reserva confirmada", `Sua reserva ${r.code} está confirmada.`);
+      await sendAutoMessage(reservationId, "confirmacao");
     }
   }
 }

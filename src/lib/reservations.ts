@@ -1,10 +1,12 @@
 import "server-only";
-import { and, eq, sum } from "drizzle-orm";
+import { sendAutoMessage } from "./auto-messages";
+import { and, asc, eq, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { addDays, baseOption, daysList, effectiveTimes, isFlexTime, isPackage, weekdayOf, type PriceOption } from "@/lib/packages";
-import { reservations, reservationEvents, spaces, priceRules, payments, customers, tenants, type ReservationStatus } from "@/db/schema";
+import { reservations, reservationEvents, spaces, priceRules, spaceFees, payments, customers, tenants, type ReservationStatus } from "@/db/schema";
 import { findConflict } from "./availability";
 import { quote, unitWord } from "./pricing";
+import { applyFees, stayDays } from "./fees";
 import { reservationCode } from "./codes";
 import { isOverlapViolation, isUniqueViolation } from "./actions";
 import { brl, fmtDateTime, fromLocal, STATUS_LABEL } from "./utils";
@@ -19,6 +21,7 @@ export type NewReservationInput = {
   endDate: string;
   endTime: string;
   guests: number;
+  feeIds?: string[];
   priceOption: string; // "base" ou id da regra
   eventType?: string | null;
   notes?: string | null;
@@ -86,6 +89,10 @@ export async function createReservation(input: NewReservationInput): Promise<Cre
   }
 
   const q = quote(price.kind, price.unit, start, end, space.depositPercent);
+  const feeDefs = await db.select().from(spaceFees).where(eq(spaceFees.spaceId, space.id)).orderBy(asc(spaceFees.sortOrder), asc(spaceFees.createdAt));
+  const fees = applyFees(feeDefs, input.feeIds ?? [], input.guests, stayDays(start, end));
+  const totalCents = q.totalCents + fees.totalCents;
+  const depositCents = Math.round(((totalCents - fees.refundableCents) * space.depositPercent) / 100);
   const status: ReservationStatus = input.status ?? "requested";
 
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -106,8 +113,10 @@ export async function createReservation(input: NewReservationInput): Promise<Cre
           priceKind: price.kind,
           unitPriceCents: price.unit,
           quantity: q.quantity,
-          totalCents: q.totalCents,
-          depositCents: q.depositCents,
+          totalCents,
+          depositCents,
+          fees: fees.items,
+          feesCents: fees.totalCents,
           status,
           notes: input.notes ?? null,
           source: input.source,
@@ -130,6 +139,7 @@ export async function createReservation(input: NewReservationInput): Promise<Cre
           link: `/painel/reservas/${row!.id}`,
         });
       }
+      if (status === "confirmed") await sendAutoMessage(row!.id, "confirmacao").catch((e) => console.error("Mensagem automática:", e));
       return { ok: true, id: row!.id, code: row!.code };
     } catch (e) {
       if (isOverlapViolation(e)) return { ok: false, error: "Já existe uma reserva para esse espaço nesse período.", field: "startDate" };

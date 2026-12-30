@@ -10,6 +10,8 @@ export type SpaceFormValues = {
   category?: string;
   description?: string;
   address?: string | null;
+  neighborhood?: string | null;
+  showMap?: boolean;
   city?: string;
   state?: string;
   capacity?: number;
@@ -56,9 +58,15 @@ export function SpaceForm({ values = {}, formId, compact, onSaved }: { values?: 
           </Select>
         </Field>
       </div>
-      <Field label="Endereço" name="address" hint="Mostramos só cidade e estado no site. O endereço completo vai para o cliente após a confirmação.">
-        <Input name="address" defaultValue={values.address ?? ""} placeholder="Rua, número, bairro ou referência" />
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
+        <Field label="Endereço" name="address" hint="Só vai para o cliente depois da confirmação.">
+          <Input name="address" defaultValue={values.address ?? ""} placeholder="Rua, número ou referência" />
+        </Field>
+        <Field label="Bairro ou região" name="neighborhood" hint="Aparece no anúncio e no mapa.">
+          <Input name="neighborhood" defaultValue={values.neighborhood ?? ""} placeholder="Ex.: Codó Novo" />
+        </Field>
+      </div>
+      <Checkbox name="showMap" defaultChecked={values.showMap ?? true} label="Mostrar mapa aproximado da região no anúncio" />
 
       <fieldset>
         <legend className="label">Comodidades</legend>

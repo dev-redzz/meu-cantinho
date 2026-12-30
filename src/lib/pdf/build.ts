@@ -32,6 +32,8 @@ export async function buildReservationDoc(x: Loaded): Promise<ReservationDocData
       unit: `${brl(x.r.unitPriceCents)} por ${PRICE_KIND_LABEL[x.r.priceKind]}`,
       quantity: String(x.r.quantity),
       total: brl(x.r.totalCents),
+      rent: brl(x.r.totalCents - x.r.feesCents),
+      fees: x.r.fees.map((f) => ({ label: f.label, amount: brl(f.amountCents), refundable: f.refundable })),
       deposit: brl(x.r.depositCents),
       paid: brl(paid),
       remaining: brl(Math.max(0, x.r.totalCents - paid)),

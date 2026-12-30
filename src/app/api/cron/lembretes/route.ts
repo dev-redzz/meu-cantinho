@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { runAutoMessages } from "@/lib/auto-messages";
 import { runReminders } from "@/lib/reminders";
 import { runBillingCycle } from "@/lib/subscriptions";
 
@@ -11,5 +12,6 @@ export async function GET(req: Request) {
   if (!ok) return new Response("Não autorizado", { status: 401 });
   const n = await runReminders();
   const billing = await runBillingCycle();
-  return Response.json({ ok: true, reminders: n, billing });
+  const messages = await runAutoMessages();
+  return Response.json({ ok: true, reminders: n, billing, messages });
 }

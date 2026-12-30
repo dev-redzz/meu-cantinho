@@ -107,6 +107,17 @@ export default async function ReservationDetail({ params, searchParams }: { para
               <Info k="Duração" v={`${r.quantity} ${unitWord(r.priceKind, r.quantity)}`} />
               <Info k="Evento" v={r.eventType ?? "—"} />
             </dl>
+            {r.fees.length > 0 && (
+              <div className="mt-4 rounded-xl bg-canvas px-4 py-3 text-sm">
+                <p className="mb-1.5 text-xs font-semibold text-muted">Composição do total</p>
+                <ul className="space-y-1">
+                  <li className="flex justify-between"><span>{r.priceLabel}</span><span>{brl(r.totalCents - r.feesCents)}</span></li>
+                  {r.fees.map((f, i) => (
+                    <li key={i} className="flex justify-between gap-3"><span>{f.label}{f.refundable && <span className="text-ok"> · caução, devolver após o evento</span>}</span><span>{brl(f.amountCents)}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {r.notes && <p className="mt-4 rounded-lg bg-canvas px-3 py-2 text-sm text-ink">{r.notes}</p>}
           </Card>
 

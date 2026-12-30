@@ -73,6 +73,7 @@ export async function requestReservationAction(_: ActionState, fd: FormData): Pr
     endTime: d.endTime,
     guests: d.guests,
     priceOption: d.priceOption,
+    feeIds: fd.getAll("fee").map(String).filter((v) => /^[0-9a-f-]{36}$/i.test(v)).slice(0, 20),
     eventType: d.eventType,
     notes: d.notes,
     source: "site",
