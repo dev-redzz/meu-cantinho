@@ -50,6 +50,13 @@
       "when": 1798610000000,
       "tag": "0006_reviews_fees_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798620000000,
+      "tag": "0007_pending_plan",
+      "breakpoints": true
     }
   ]
 }

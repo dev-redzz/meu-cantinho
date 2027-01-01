@@ -8,7 +8,8 @@ import { PlanCard } from "@/components/plans/plan-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { changePlanAction } from "./actions";
+import { cancelPlanChangeAction, changePlanAction } from "./actions";
+import { CalendarClock } from "lucide-react";
 import { PayButtons } from "@/components/payments/pay-buttons";
 import { syncRecentPending } from "@/lib/charges";
 import { platformMpToken } from "@/lib/mercadopago";
@@ -30,6 +31,8 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
     db.select().from(subscriptionPayments).where(eq(subscriptionPayments.tenantId, ctx.tenant.id)).orderBy(desc(subscriptionPayments.dueDate)).limit(24),
   ]);
   const t = ctx.tenant;
+  const pendingPlan = t.pendingPlanId ? list.find((p) => p.id === t.pendingPlanId) : null;
+  const paidUntil = t.subscriptionStatus === "active" && t.currentPeriodEnd && t.currentPeriodEnd > new Date() ? t.currentPeriodEnd : null;
   return (
     <>
       <PageHeader title="Assinatura" crumbs={[{ label: "Início", href: "/painel" }, { label: "Assinatura" }]} />
@@ -40,7 +43,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
         const pendingCharge = history.find((h) => h.status === "pending");
         const needsPay = pendingCharge || t.subscriptionStatus !== "active" || (t.currentPeriodEnd && t.currentPeriodEnd.getTime() - Date.now() < 7 * 86400_000);
         if (!onlinePay || !ctx.plan || !needsPay) return null;
-        const amount = pendingCharge?.amountCents ?? ctx.plan.priceCents;
+        const amount = pendingCharge?.amountCents ?? (pendingPlan ?? ctx.plan).priceCents;
         return (
           <Card className="mb-6 flex flex-col gap-4 border-brand-200 bg-brand-50/50 p-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -63,14 +66,39 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           </p>
         </div>
       </Card>
+      {pendingPlan && t.pendingPlanAt && (
+        <Card className="mb-6 flex flex-col gap-4 border-warn/30 bg-warn-bg/60 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <CalendarClock className="mt-0.5 size-5 shrink-0 text-warn" />
+            <div>
+              <p className="font-semibold text-ink">Você muda para o {pendingPlan.name} em {fmtDate(t.pendingPlanAt)}</p>
+              <p className="text-sm text-muted">Até lá você continua com tudo do {ctx.plan?.name}. A próxima mensalidade já vem em {brl(pendingPlan.priceCents)}.</p>
+            </div>
+          </div>
+          <ConfirmAction
+            action={cancelPlanChangeAction}
+            variant="secondary"
+            label="Desistir da troca"
+            title="Desistir da troca de plano?"
+            description={<>Você continua no plano <b>{ctx.plan?.name}</b> e a próxima mensalidade volta a ser de <b>{brl(ctx.plan?.priceCents ?? 0)}</b>.</>}
+            confirmLabel="Continuar no plano atual"
+            confirmVariant="primary"
+          />
+        </Card>
+      )}
       <div className="mt-10 grid items-start gap-6 lg:grid-cols-3">
         {list.map((p) => {
           const current = p.id === ctx.plan?.id;
+          const scheduled = p.id === pendingPlan?.id;
+          const isDowngrade = Boolean(ctx.plan && p.priceCents < ctx.plan.priceCents);
+          const later = isDowngrade && paidUntil;
           const highlight = recurso ? Boolean(p.features[recurso as keyof typeof p.features]) && !current : p.slug === "profissional" && !current;
           return (
             <PlanCard key={p.id} plan={p} popular={highlight} current={current}>
               {current ? (
-                <p className="rounded-xl bg-canvas py-3 text-center text-sm font-medium text-muted">Plano em uso</p>
+                <p className="rounded-xl bg-canvas py-3 text-center text-sm font-medium text-muted">{pendingPlan ? `Em uso até ${fmtDate(t.pendingPlanAt!)}` : "Plano em uso"}</p>
+              ) : scheduled ? (
+                <p className="rounded-xl bg-warn-bg py-3 text-center text-sm font-medium text-warn">Começa em {fmtDate(t.pendingPlanAt!)}</p>
               ) : (
                 <ConfirmAction
                   action={changePlanAction.bind(null, p.id)}
@@ -79,7 +107,13 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
                   className="w-full"
                   label={`Mudar para ${p.name}`}
                   title={`Mudar para o plano ${p.name}?`}
-                  description={<>A mudança vale imediatamente. A nova mensalidade de <b>{brl(p.priceCents)}</b> vale a partir da próxima cobrança.</>}
+                  description={
+                    later ? (
+                      <>Você já pagou o {ctx.plan?.name} até <b>{fmtDate(paidUntil!)}</b>, então continua com ele até lá. A partir dessa data o plano passa a ser o {p.name} e a mensalidade cai para <b>{brl(p.priceCents)}</b>. Você pode desistir antes.</>
+                    ) : (
+                      <>A mudança vale imediatamente. A mensalidade passa a ser de <b>{brl(p.priceCents)}</b> a partir da próxima cobrança.</>
+                    )
+                  }
                   confirmLabel="Confirmar mudança"
                   confirmVariant="primary"
                 />

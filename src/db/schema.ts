@@ -83,6 +83,8 @@ export const tenants = pgTable(
     subscriptionStatus: subscriptionStatusEnum("subscription_status").notNull().default("trial"),
     trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
     currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    pendingPlanId: uuid("pending_plan_id").references(() => plans.id),
+    pendingPlanAt: timestamp("pending_plan_at", { withTimezone: true }),
     whatsappEnabled: boolean("whatsapp_enabled").notNull().default(false),
     whatsappToken: text("whatsapp_token"),
     whatsappPhoneId: text("whatsapp_phone_id"),

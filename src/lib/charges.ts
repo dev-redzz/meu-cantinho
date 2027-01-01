@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { mpCharges, reservations, customers, tenants, spaces, subscriptionPayments, plans } from "@/db/schema";
 import { decrypt } from "./crypto";
@@ -108,7 +108,7 @@ export async function createReservationCharge(userId: string, userEmail: string,
 export async function createSubscriptionCharge(tenantId: string, ownerEmail: string, method: "pix" | "checkout") {
   const token = platformMpToken();
   if (!token) return { ok: false as const, error: "O pagamento online das mensalidades ainda não foi ativado pela plataforma." };
-  const [t] = await db.select({ t: tenants, plan: plans }).from(tenants).leftJoin(plans, eq(plans.id, tenants.planId)).where(eq(tenants.id, tenantId)).limit(1);
+  const [t] = await db.select({ t: tenants, plan: plans }).from(tenants).leftJoin(plans, eq(plans.id, sql`COALESCE(${tenants.pendingPlanId}, ${tenants.planId})`)).where(eq(tenants.id, tenantId)).limit(1);
   if (!t?.plan) return { ok: false as const, error: "Escolha um plano antes de pagar." };
   let [sub] = await db
     .select()
@@ -123,7 +123,7 @@ export async function createSubscriptionCharge(tenantId: string, ownerEmail: str
     const [existing] = await db
       .select()
       .from(mpCharges)
-      .where(and(eq(mpCharges.subscriptionPaymentId, sub!.id), eq(mpCharges.status, "pending"), eq(mpCharges.method, "pix"), gt(mpCharges.expiresAt, new Date(Date.now() + 5 * 60_000))))
+      .where(and(eq(mpCharges.subscriptionPaymentId, sub!.id), eq(mpCharges.amountCents, sub!.amountCents), eq(mpCharges.status, "pending"), eq(mpCharges.method, "pix"), gt(mpCharges.expiresAt, new Date(Date.now() + 5 * 60_000))))
       .orderBy(desc(mpCharges.createdAt))
       .limit(1);
     if (existing?.qrCode) return { ok: true as const, charge: view(existing) };

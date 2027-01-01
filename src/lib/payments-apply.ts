@@ -1,4 +1,5 @@
 import "server-only";
+import { applyPendingPlans } from "./subscriptions";
 import { sendAutoMessage } from "./auto-messages";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -39,6 +40,7 @@ export async function markSubscriptionPaid(subPaymentId: string, method: string,
   const base = t?.end && t.end > new Date() ? t.end : new Date();
   const next = new Date(base);
   next.setMonth(next.getMonth() + 1);
+  await applyPendingPlans(p.tenantId);
   await db.update(tenants).set({ subscriptionStatus: "active", currentPeriodEnd: next }).where(eq(tenants.id, p.tenantId));
   await notifyTenant(p.tenantId, { type: "subscription", title: "Mensalidade confirmada", body: `Pagamento de ${brl(p.amountCents)} recebido. Assinatura válida até ${fmtDate(next)}.`, link: "/painel/assinatura" });
   return true;
