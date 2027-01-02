@@ -4,7 +4,7 @@ import { ShareButton } from "@/components/spaces/share-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, asc, eq, gte, isNull } from "drizzle-orm";
-import { BedDouble, Bath, Car, ChevronRight, Flame, MapPin, TreePalm, Users, Waves, Check, MessageCircle, Store, Star, ShieldCheck } from "lucide-react";
+import { BedDouble, Bath, Car, ChevronRight, Flame, MapPin, TreePalm, Users, Waves, Check, MessageCircle, Store, Star, ShieldCheck, Navigation } from "lucide-react";
 import { db } from "@/db";
 import { spaces, tenants, spaceImages, priceRules, plans, spaceFees, favorites, waitlist } from "@/db/schema";
 import { spaceRating, spaceReviews, fmtRating } from "@/lib/reviews";
@@ -72,7 +72,13 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
       ])
     : [[], []];
   const loginHref = `/entrar?tipo=cliente&next=${encodeURIComponent(`/espacos/${s.slug}`)}`;
-  const mapQuery = [s.neighborhood, `${s.city} - ${s.state}`, "Brasil"].filter(Boolean).join(", ");
+  const hasPin = s.latitude != null && s.longitude != null;
+  const exact = s.mapExact && (hasPin || !!s.address);
+  const placeText = [exact ? s.address : null, s.neighborhood, `${s.city}-${s.state}`].filter(Boolean).join(", ");
+  const mapQuery = exact && hasPin
+    ? `${s.latitude},${s.longitude}`
+    : [exact ? s.address : null, s.neighborhood, `${s.city} - ${s.state}`, "Brasil"].filter(Boolean).join(", ");
+  const mapZoom = exact ? 16 : s.neighborhood ? 14 : 12;
   const amenities = [
     s.pool && { icon: Waves, label: "Piscina" },
     s.grill && { icon: Flame, label: "Churrasqueira" },
@@ -192,16 +198,29 @@ export default async function SpacePage({ params }: { params: Promise<{ slug: st
           {s.showMap && (
             <section className="border-b border-line py-6">
               <h2 className="text-xl font-semibold">Onde fica</h2>
-              <p className="mt-1 text-sm text-muted">{s.neighborhood ? `${s.neighborhood}, ` : ""}{s.city}-{s.state} · localização aproximada. O endereço completo aparece depois da confirmação da reserva.</p>
+              <p className="mt-1 text-sm text-muted">
+                {placeText}
+                {!exact && " · localização aproximada. O endereço completo aparece depois da confirmação da reserva."}
+              </p>
               <div className="mt-4 overflow-hidden rounded-2xl border border-line">
                 <iframe
                   title={`Mapa da região de ${s.name}`}
-                  src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=${s.neighborhood ? 14 : 12}&output=embed`}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=${mapZoom}&output=embed`}
                   className="h-72 w-full sm:h-80"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
+              {exact && (
+                <a
+                  href={hasPin ? `https://www.google.com/maps/dir/?api=1&destination=${s.latitude},${s.longitude}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand-400 hover:text-brand-700"
+                >
+                  <Navigation className="size-4" /> Como chegar
+                </a>
+              )}
             </section>
           )}
 

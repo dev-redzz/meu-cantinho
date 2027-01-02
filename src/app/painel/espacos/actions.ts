@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { resolveCoords } from "@/lib/geo";
 import { notifyWaitlist } from "@/lib/waitlist";
 import { and, count, eq, asc, max, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -21,6 +22,8 @@ const spaceSchema = z.object({
   address: optionalText(200),
   neighborhood: optionalText(80),
   showMap: checkbox,
+  mapExact: checkbox,
+  mapPin: optionalText(600),
   city: z.string().trim().min(2, "Informe a cidade.").max(80),
   state: z.enum(UFS as [string, ...string[]], { message: "Selecione o estado." }),
   capacity: intSchema(1, 100000, "Informe a capacidade (mínimo 1)."),
@@ -57,6 +60,8 @@ export async function saveSpaceAction(_: ActionState, fd: FormData): Promise<Act
     .filter(Boolean)
     .slice(0, 30)
     .map((s) => s.slice(0, 60));
+  const pin = d.mapPin ? await resolveCoords(d.mapPin) : null;
+  if (d.mapPin && !pin) return { ok: false, error: "Revise os campos destacados.", fieldErrors: { mapPin: "Não reconheci a localização. Cole o link do Google Maps ou as coordenadas, ex.: -4.4556, -43.8856." } };
   const values = {
     name: d.name,
     category: d.category,
@@ -64,6 +69,9 @@ export async function saveSpaceAction(_: ActionState, fd: FormData): Promise<Act
     address: d.address,
     neighborhood: d.neighborhood || null,
     showMap: d.showMap,
+    mapExact: d.mapExact,
+    latitude: pin?.lat ?? null,
+    longitude: pin?.lng ?? null,
     city: d.city,
     state: d.state,
     capacity: d.capacity,

@@ -1,4 +1,5 @@
 import {
+  doublePrecision,
   pgTable,
   uuid,
   text,
@@ -172,6 +173,9 @@ export const spaces = pgTable(
     address: text("address"),
     neighborhood: text("neighborhood"),
     showMap: boolean("show_map").notNull().default(true),
+    mapExact: boolean("map_exact").notNull().default(true),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
     city: text("city").notNull(),
     state: text("state").notNull(),
     capacity: integer("capacity").notNull().default(0),

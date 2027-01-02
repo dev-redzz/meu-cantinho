@@ -57,6 +57,13 @@
       "when": 1798620000000,
       "tag": "0007_pending_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798630000000,
+      "tag": "0008_map_exact",
+      "breakpoints": true
     }
   ]
 }

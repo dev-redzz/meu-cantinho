@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { ActionForm, Field, Input, Select, Textarea, Checkbox, SubmitButton } from "@/components/ui/form";
 import { saveSpaceAction } from "@/app/painel/espacos/actions";
 import { CATEGORIES, UFS, centsToInput } from "@/lib/utils";
@@ -12,6 +14,9 @@ export type SpaceFormValues = {
   address?: string | null;
   neighborhood?: string | null;
   showMap?: boolean;
+  mapExact?: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
   city?: string;
   state?: string;
   capacity?: number;
@@ -59,14 +64,14 @@ export function SpaceForm({ values = {}, formId, compact, onSaved }: { values?: 
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
-        <Field label="Endereço" name="address" hint="Só vai para o cliente depois da confirmação.">
-          <Input name="address" defaultValue={values.address ?? ""} placeholder="Rua, número ou referência" />
+        <Field label="Endereço" name="address" hint="Rua, número ou a referência que o cliente usa para chegar.">
+          <Input name="address" defaultValue={values.address ?? ""} placeholder="Ex.: Rodovia MA-026, km 4" />
         </Field>
-        <Field label="Bairro ou região" name="neighborhood" hint="Aparece no anúncio e no mapa.">
+        <Field label="Bairro ou região" name="neighborhood">
           <Input name="neighborhood" defaultValue={values.neighborhood ?? ""} placeholder="Ex.: Codó Novo" />
         </Field>
       </div>
-      <Checkbox name="showMap" defaultChecked={values.showMap ?? true} label="Mostrar mapa aproximado da região no anúncio" />
+      <MapSettings values={values} />
 
       <fieldset>
         <legend className="label">Comodidades</legend>
@@ -129,5 +134,38 @@ export function SpaceForm({ values = {}, formId, compact, onSaved }: { values?: 
         </div>
       )}
     </ActionForm>
+  );
+}
+
+function MapSettings({ values }: { values: SpaceFormValues }) {
+  const [show, setShow] = useState(values.showMap ?? true);
+  const [exact, setExact] = useState(values.mapExact ?? true);
+  return (
+    <div className="space-y-3 rounded-xl border border-line p-4">
+      <Checkbox name="showMap" checked={show} onChange={(e) => setShow(e.target.checked)} label="Mostrar mapa no anúncio" />
+      {show && (
+        <>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[
+              { v: true, t: "Localização exata", d: "Mostra o endereço e o ponto certo no mapa." },
+              { v: false, t: "Só a região", d: "Mostra o bairro; o endereço vai depois da confirmação." },
+            ].map((o) => (
+              <label key={String(o.v)} className={cn("cursor-pointer rounded-xl border p-3 transition", exact === o.v ? "border-brand-600 bg-brand-50" : "border-line hover:border-brand-300")}>
+                <input type="radio" name="mapExactChoice" checked={exact === o.v} onChange={() => setExact(o.v)} className="sr-only" />
+                <span className="block text-sm font-semibold text-ink">{o.t}</span>
+                <span className="block text-xs text-muted">{o.d}</span>
+              </label>
+            ))}
+          </div>
+          {exact && (
+            <Field label="Ponto no mapa (opcional)" name="mapPin" hint="Para chácara e sítio em zona rural: no Google Maps, segure o dedo no local, toque em Compartilhar e cole o link aqui. Também aceita coordenadas.">
+              <Input name="mapPin" defaultValue={values.latitude != null && values.longitude != null ? `${values.latitude}, ${values.longitude}` : ""} placeholder="https://maps.app.goo.gl/... ou -4.4556, -43.8856" />
+            </Field>
+          )}
+        </>
+      )}
+      <input type="hidden" name="mapExact" value={exact ? "on" : ""} />
+      {(!show || !exact) && values.latitude != null && <input type="hidden" name="mapPin" value={`${values.latitude}, ${values.longitude}`} />}
+    </div>
   );
 }
